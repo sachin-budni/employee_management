@@ -1,0 +1,1090 @@
+<!-- Tab Navigation -->
+<div class="sticky top-0 z-30 bg-white/95 backdrop-blur-sm border-b border-slate-200 px-4 md:px-6">
+  <div class="flex items-center gap-1">
+    <button type="button" (click)="setActiveTab('my-timesheet')"
+      class="relative px-5 py-3.5 text-sm font-semibold transition-colors" [class]="activeTab() === 'my-timesheet'
+        ? 'text-[#5b4fe9]'
+        : 'text-slate-500 hover:text-slate-700'">
+      My Timesheet
+      @if (activeTab() === 'my-timesheet') {
+      <span class="absolute bottom-0 left-0 right-0 h-0.5 rounded-full bg-[#5b4fe9]"></span>
+      }
+    </button>
+    <button type="button" (click)="setActiveTab('rejected')"
+      class="relative px-5 py-3.5 text-sm font-semibold transition-colors" [class]="activeTab() === 'rejected'
+        ? 'text-[#5b4fe9]'
+        : 'text-slate-500 hover:text-slate-700'">
+      Rejected Timesheet
+      @if (activeTab() === 'rejected') {
+      <span class="absolute bottom-0 left-0 right-0 h-0.5 rounded-full bg-[#5b4fe9]"></span>
+      }
+    </button>
+    <button type="button" (click)="setActiveTab('approved')"
+      class="relative px-5 py-3.5 text-sm font-semibold transition-colors" [class]="activeTab() === 'approved'
+        ? 'text-[#5b4fe9]'
+        : 'text-slate-500 hover:text-slate-700'">
+      Approved Timesheet
+      @if (activeTab() === 'approved') {
+      <span class="absolute bottom-0 left-0 right-0 h-0.5 rounded-full bg-[#5b4fe9]"></span>
+      }
+    </button>
+    @if (canReview()) {
+    <button type="button" (click)="setActiveTab('approval')"
+      class="relative px-5 py-3.5 text-sm font-semibold transition-colors" [class]="activeTab() === 'approval'
+          ? 'text-[#5b4fe9]'
+          : 'text-slate-500 hover:text-slate-700'">
+      Approval Timesheet
+      @if (activeTab() === 'approval') {
+      <span class="absolute bottom-0 left-0 right-0 h-0.5 rounded-full bg-[#5b4fe9]"></span>
+      }
+    </button>
+    }
+  </div>
+</div>
+
+<!-- My Timesheet Tab -->
+@if (activeTab() === 'my-timesheet') {
+<app-week-timesheets></app-week-timesheets>
+}
+
+<!-- Rejected Timesheet Tab -->
+@if (activeTab() === 'rejected') {
+<div class="min-h-screen bg-[linear-gradient(180deg,#f8f9fc_0%,#f3f6fb_100%)] p-3 text-[#101828] md:p-5">
+  <section class="space-y-4">
+    <header class="space-y-1">
+      <h1 class="text-[1.35rem] font-black tracking-[-0.04em] text-[#111418] md:text-[1.7rem]">Rejected Timesheets</h1>
+      <p class="text-xs font-medium text-[#5f6f86] md:text-sm">
+        @if (canReview()) { All rejected entries for your team. } @else { Your rejected entries. }
+      </p>
+    </header>
+    <section class="rounded-[1.5rem] border border-white/80 bg-white/90 p-4 shadow-[0_22px_60px_rgba(31,52,94,0.08)]">
+      <form [formGroup]="rejectedFilterForm" class="grid gap-3 lg:grid-cols-[minmax(0,1.2fr)_210px_210px_auto]">
+        <label class="relative block">
+          <lucide-icon [img]="searchIcon" [size]="18"
+            class="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[#7d8698]"></lucide-icon>
+          <input type="text" [ngModel]="nameSearch()" (ngModelChange)="nameSearch.set($event)"
+            [ngModelOptions]="{standalone:true}" placeholder="Search employee..."
+            class="w-full rounded-[0.9rem] border-none bg-[#eef1f5] py-2.5 pl-11 pr-4 text-sm font-medium text-[#243247] outline-none ring-1 ring-transparent transition focus:ring-2 focus:ring-[#c7d8ff]" />
+        </label>
+
+        <input type="date" formControlName="start_date"
+          class="w-full rounded-[0.9rem] border-none bg-[#eef1f5] px-4 py-2.5 text-sm font-medium text-[#243247] outline-none ring-1 ring-transparent transition focus:ring-2 focus:ring-[#c7d8ff]" />
+
+        <input type="date" formControlName="end_date"
+          class="w-full rounded-[0.9rem] border-none bg-[#eef1f5] px-4 py-2.5 text-sm font-medium text-[#243247] outline-none ring-1 ring-transparent transition focus:ring-2 focus:ring-[#c7d8ff]" />
+
+        <button type="button" (click)="applyFilters()"
+          class="inline-flex items-center justify-center rounded-[0.9rem] bg-[#1658b7] px-4 py-2.5 text-xs font-bold text-white shadow-[0_14px_32px_rgba(22,88,183,0.22)] transition hover:bg-[#0f4ca3]">
+          Apply
+        </button>
+      </form>
+    </section>
+    <section class="rounded-[1.5rem] border border-white/80 bg-white/90 p-4 shadow-[0_22px_60px_rgba(31,52,94,0.08)]">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <h3 class="text-sm font-black uppercase tracking-[0.18em] text-[#c53324]">Rejected</h3>
+          <p class="mt-1 text-xs font-medium text-[#5f6f86]">
+            @if (canReview()) { {{ rejectedReviewEntries().length }} entries }
+            @else { {{ myRejectedEntries().length }} entries }
+          </p>
+        </div>
+      </div>
+
+      <div class="mt-3 overflow-hidden rounded-[1.15rem] border border-[#edf1f6]">
+        <div class="max-h-[560px] overflow-auto bg-white">
+          <table class="min-w-full border-collapse">
+            <thead class="sticky top-0 bg-[#fafbfd] shadow-[0_1px_0_#edf1f6]">
+              <tr class="text-left text-[10px] font-black uppercase tracking-[0.16em] text-[#98a2b3]">
+                <th class="px-4 py-3">Employee</th>
+                <th class="px-4 py-3">Date</th>
+                <th class="px-4 py-3">Project</th>
+                <th class="px-4 py-3">Module</th>
+                <th class="px-4 py-3">Hours</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#edf1f6]">
+              @for (row of paginatedRows(); track row.id) {
+              <tr class="hover:bg-[#fbfcfe]">
+                <td class="px-4 py-3.5 text-sm font-semibold text-[#25324a]">{{ row.name }}</td>
+                <td class="px-4 py-3.5 text-sm font-semibold text-[#4a5b75]">{{ row.date | date:'MMM d, y' }}</td>
+                <td class="px-4 py-3.5 text-sm font-medium text-[#4a5b75]">{{ row.projectName }}</td>
+                <td class="px-4 py-3.5 text-sm font-medium text-[#4a5b75]">{{ row.taskName }}</td>
+                <td class="px-4 py-3.5 text-sm font-bold text-[#222b38]">{{ row.hours | number:'1.1-1' }}</td>
+              </tr>
+              } @empty {
+              <tr>
+                <td class="px-4 py-10 text-center text-xs font-medium text-[#7c879a]" colspan="5">No rejected entries.
+                </td>
+              </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        
+        <!-- Pagination UI -->
+        <div class="flex items-center justify-between border-t border-[#edf1f6] bg-white px-4 py-3 sm:px-6">
+          <div class="hidden sm:flex sm:flex-1 sm:items-center sm:justify-between">
+            <div>
+              <p class="text-sm text-[#4a5b75]">
+                Showing <span class="font-semibold">{{ showingFrom() }}</span> to
+                <span class="font-semibold">{{ showingTo() }}</span> of
+                <span class="font-semibold">{{ totalEntries() }}</span> results
+              </p>
+            </div>
+            <div>
+              <nav class="isolate inline-flex -space-x-px rounded-md shadow-sm" aria-label="Pagination">
+                <button (click)="previousPage()" [disabled]="currentPage() === 1" class="relative inline-flex items-center rounded-l-md px-2 py-2 text-gray-400 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50">
+                  <span class="sr-only">Previous</span>
+                  <lucide-icon [img]="previousIcon" [size]="16"></lucide-icon>
+                </button>
+                @for (item of pageItems(); track $index) {
+                  @if (item === '...') {
+                    <span class="relative inline-flex items-center px-4 py-2 text-sm font-semibold text-gray-700 ring-1 ring-inset ring-gray-300 focus:outline-offset-0">...</span>
+                  } @else {
+                    <button (click)="goToPage($any(item))" [class.bg-[#1658b7]]="item === currentPage()" [class.text-white]="item === currentPage()" [class.text-gray-900]="item !== currentPage()" class="relative inline-flex items-center px-4 py-2 text-sm font-semibold ring-1 ring-inset ring-gray-300 hover:bg-gray-50 focus:z-20 focus:outline-offset-0">
+                      {{ item }}
+                    </button>
+                  }
+                }
+                <button (click)="nextPage()" [disabled]="currentPage() === totalPages()" class="relative inline-flex items-center rounded-r-md px-2 py-2 text-gray-400 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50">
+                  <span class="sr-only">Next</span>
+                  <lucide-icon [img]="nextIcon" [size]="16"></lucide-icon>
+                </button>
+              </nav>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </section>
+</div>
+}
+@if (activeTab() === 'approved') {
+<div class="min-h-screen bg-[linear-gradient(180deg,#f8f9fc_0%,#f3f6fb_100%)] p-3 text-[#101828] md:p-5">
+  <section class="space-y-4">
+    <header class="space-y-1">
+      <h1 class="text-[1.35rem] font-black tracking-[-0.04em] text-[#111418] md:text-[1.7rem]">Approved Timesheets</h1>
+      <p class="text-xs font-medium text-[#5f6f86] md:text-sm">
+        @if (canReview()) { All approved entries for your team. } @else { Your approved entries. }
+      </p>
+    </header>
+    <section class="rounded-[1.5rem] border border-white/80 bg-white/90 p-4 shadow-[0_22px_60px_rgba(31,52,94,0.08)]">
+      <form [formGroup]="approvedFilterForm" class="grid gap-3 lg:grid-cols-[minmax(0,1.2fr)_210px_210px_auto]">
+        <label class="relative block">
+          <lucide-icon [img]="searchIcon" [size]="18"
+            class="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[#7d8698]"></lucide-icon>
+          <input type="text" [ngModel]="nameSearch()" (ngModelChange)="nameSearch.set($event)"
+            [ngModelOptions]="{standalone:true}" placeholder="Search employee..."
+            class="w-full rounded-[0.9rem] border-none bg-[#eef1f5] py-2.5 pl-11 pr-4 text-sm font-medium text-[#243247] outline-none ring-1 ring-transparent transition focus:ring-2 focus:ring-[#c7d8ff]" />
+        </label>
+
+        <input type="date" formControlName="start_date"
+          class="w-full rounded-[0.9rem] border-none bg-[#eef1f5] px-4 py-2.5 text-sm font-medium text-[#243247] outline-none ring-1 ring-transparent transition focus:ring-2 focus:ring-[#c7d8ff]" />
+
+        <input type="date" formControlName="end_date"
+          class="w-full rounded-[0.9rem] border-none bg-[#eef1f5] px-4 py-2.5 text-sm font-medium text-[#243247] outline-none ring-1 ring-transparent transition focus:ring-2 focus:ring-[#c7d8ff]" />
+
+        <button type="button" (click)="applyFilters()"
+          class="inline-flex items-center justify-center rounded-[0.9rem] bg-[#1658b7] px-4 py-2.5 text-xs font-bold text-white shadow-[0_14px_32px_rgba(22,88,183,0.22)] transition hover:bg-[#0f4ca3]">
+          Apply
+        </button>
+      </form>
+    </section>
+    <section class="rounded-[1.5rem] border border-white/80 bg-white/90 p-4 shadow-[0_22px_60px_rgba(31,52,94,0.08)]">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <h3 class="text-sm font-black uppercase tracking-[0.18em] text-[#167c33]">Approved</h3>
+          <p class="mt-1 text-xs font-medium text-[#5f6f86]">
+            @if (canReview()) { {{ approvedReviewEntries().length }} entries }
+            @else { {{ myApprovedEntries().length }} entries }
+          </p>
+        </div>
+        <button type="button" (click)="exportApprovedTimesheets()"
+          class="inline-flex items-center gap-2 rounded-[0.9rem] bg-white px-4 py-2 text-xs font-bold text-[#4a5b75] shadow-sm ring-1 ring-[#e2e8f0] transition hover:bg-[#f8fafc] hover:text-[#111827]">
+          <lucide-icon [img]="downloadIcon" [size]="14"></lucide-icon>
+          Export
+        </button>
+      </div>
+
+      <div class="mt-3 overflow-hidden rounded-[1.15rem] border border-[#edf1f6]">
+        <div class="max-h-[560px] overflow-auto bg-white">
+          <table class="min-w-full border-collapse">
+            <thead class="sticky top-0 bg-[#fafbfd] shadow-[0_1px_0_#edf1f6]">
+              <tr class="text-left text-[10px] font-black uppercase tracking-[0.16em] text-[#98a2b3]">
+                <th class="px-4 py-3">Employee</th>
+                <th class="px-4 py-3">Date</th>
+                <th class="px-4 py-3">Project</th>
+                <th class="px-4 py-3">Module</th>
+                <th class="px-4 py-3">Hours</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#edf1f6]">
+              @for (row of paginatedRows(); track row.id) {
+              <tr class="hover:bg-[#fbfcfe]">
+                <td class="px-4 py-3.5 text-sm font-semibold text-[#25324a]">{{ row.name }}</td>
+                <td class="px-4 py-3.5 text-sm font-semibold text-[#4a5b75]">{{ row.date | date:'MMM d, y' }}</td>
+                <td class="px-4 py-3.5 text-sm font-medium text-[#4a5b75]">{{ row.projectName }}</td>
+                <td class="px-4 py-3.5 text-sm font-medium text-[#4a5b75]">{{ row.taskName }}</td>
+                <td class="px-4 py-3.5 text-sm font-bold text-[#222b38]">{{ row.hours | number:'1.1-1' }}</td>
+              </tr>
+              } @empty {
+              <tr>
+                <td class="px-4 py-10 text-center text-xs font-medium text-[#7c879a]" colspan="5">No approved entries.
+                </td>
+              </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        
+        <!-- Pagination UI -->
+        <div class="flex items-center justify-between border-t border-[#edf1f6] bg-white px-4 py-3 sm:px-6">
+          <div class="hidden sm:flex sm:flex-1 sm:items-center sm:justify-between">
+            <div>
+              <p class="text-sm text-[#4a5b75]">
+                Showing <span class="font-semibold">{{ showingFrom() }}</span> to
+                <span class="font-semibold">{{ showingTo() }}</span> of
+                <span class="font-semibold">{{ totalEntries() }}</span> results
+                @if (totalHours() > 0) {
+                  <span class="ml-2 text-[#1658b7] font-semibold">({{ totalHours() }} total hours)</span>
+                }
+              </p>
+            </div>
+            <div>
+              <nav class="isolate inline-flex -space-x-px rounded-md shadow-sm" aria-label="Pagination">
+                <button (click)="previousPage()" [disabled]="currentPage() === 1" class="relative inline-flex items-center rounded-l-md px-2 py-2 text-gray-400 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50">
+                  <span class="sr-only">Previous</span>
+                  <lucide-icon [img]="previousIcon" [size]="16"></lucide-icon>
+                </button>
+                @for (item of pageItems(); track $index) {
+                  @if (item === '...') {
+                    <span class="relative inline-flex items-center px-4 py-2 text-sm font-semibold text-gray-700 ring-1 ring-inset ring-gray-300 focus:outline-offset-0">...</span>
+                  } @else {
+                    <button (click)="goToPage($any(item))" [class.bg-[#1658b7]]="item === currentPage()" [class.text-white]="item === currentPage()" [class.text-gray-900]="item !== currentPage()" class="relative inline-flex items-center px-4 py-2 text-sm font-semibold ring-1 ring-inset ring-gray-300 hover:bg-gray-50 focus:z-20 focus:outline-offset-0">
+                      {{ item }}
+                    </button>
+                  }
+                }
+                <button (click)="nextPage()" [disabled]="currentPage() === totalPages()" class="relative inline-flex items-center rounded-r-md px-2 py-2 text-gray-400 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50">
+                  <span class="sr-only">Next</span>
+                  <lucide-icon [img]="nextIcon" [size]="16"></lucide-icon>
+                </button>
+              </nav>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </section>
+</div>
+}
+<!-- Approval Timesheet Tab -->
+@if (activeTab() === 'approval' && canReview()) {
+<div class="min-h-screen bg-[linear-gradient(180deg,#f8f9fc_0%,#f3f6fb_100%)] p-3 text-[#101828] md:p-5">
+  <!-- New list-based approval view (date range) -->
+  <section class="space-y-5">
+    <header class="space-y-2">
+      <p class="text-xs font-black uppercase tracking-[0.38em] text-[#184eaa]">Timesheet Approvals</p>
+      <h1 class="text-[1.50rem] font-black leading-none tracking-[-0.04em] text-[#111418] md:text-[1.9rem]">
+        Approval Timesheet
+      </h1>
+      <p class="max-w-2xl text-xs font-medium text-[#5f6f86] md:text-sm">
+        Fetch timesheets by date range and review them in list format.
+      </p>
+    </header>
+
+    <section class="rounded-[1.5rem] border border-white/80 bg-white/90 p-4 shadow-[0_22px_60px_rgba(31,52,94,0.08)]">
+      <form [formGroup]="approvalFilterForm" class="grid gap-3 lg:grid-cols-[minmax(0,1.2fr)_210px_210px_auto]">
+        <label class="relative block">
+          <lucide-icon [img]="searchIcon" [size]="18"
+            class="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[#7d8698]"></lucide-icon>
+          <input type="text" [ngModel]="nameSearch()" (ngModelChange)="nameSearch.set($event)"
+            [ngModelOptions]="{standalone:true}" placeholder="Search employee..."
+            class="w-full rounded-[0.9rem] border-none bg-[#eef1f5] py-2.5 pl-11 pr-4 text-sm font-medium text-[#243247] outline-none ring-1 ring-transparent transition focus:ring-2 focus:ring-[#c7d8ff]" />
+        </label>
+
+        <input type="date" formControlName="start_date"
+          class="w-full rounded-[0.9rem] border-none bg-[#eef1f5] px-4 py-2.5 text-sm font-medium text-[#243247] outline-none ring-1 ring-transparent transition focus:ring-2 focus:ring-[#c7d8ff]" />
+
+        <input type="date" formControlName="end_date"
+          class="w-full rounded-[0.9rem] border-none bg-[#eef1f5] px-4 py-2.5 text-sm font-medium text-[#243247] outline-none ring-1 ring-transparent transition focus:ring-2 focus:ring-[#c7d8ff]" />
+
+        <button type="button" (click)="applyFilters()"
+          class="inline-flex items-center justify-center rounded-[0.9rem] bg-[#1658b7] px-4 py-2.5 text-xs font-bold text-white shadow-[0_14px_32px_rgba(22,88,183,0.22)] transition hover:bg-[#0f4ca3]">
+          Apply
+        </button>
+      </form>
+    </section>
+
+    <section class="rounded-[1.5rem] border border-white/80 bg-white/90 p-4 shadow-[0_22px_60px_rgba(31,52,94,0.08)]">
+      <div class="mb-4 flex items-center justify-between">
+        <div class="text-sm font-medium text-[#4a5b75]">
+          @if (selectedRowIds().size > 0) {
+          <span class="font-bold text-[#1658b7]">{{ selectedRowIds().size }}</span> timesheets selected
+          }
+        </div>
+        <button type="button" (click)="bulkApprove()" [disabled]="selectedRowIds().size === 0 || isBulkActionBusy()"
+          class="inline-flex items-center gap-2 rounded-[0.9rem] bg-[#1f8a47] px-4 py-2 text-xs font-bold text-white shadow-[0_14px_32px_rgba(31,138,71,0.22)] transition hover:bg-[#186b37] disabled:opacity-50 disabled:cursor-not-allowed">
+          @if (isBulkActionBusy()) {
+          <lucide-icon [img]="loaderIcon" [size]="16" class="animate-spin"></lucide-icon>
+          } @else {
+          <lucide-icon [img]="approveIcon" [size]="16"></lucide-icon>
+          }
+          Approve Selected
+        </button>
+      </div>
+
+      <div class="overflow-hidden rounded-[1.15rem] border border-[#edf1f6]">
+        <div class="max-h-[65vh] overflow-auto bg-white">
+          <table class="min-w-full border-collapse">
+            <thead class="sticky top-0 bg-[#fafbfd] shadow-[0_1px_0_#edf1f6]">
+              <tr class="text-left text-[10px] font-black uppercase tracking-[0.16em] text-[#98a2b3]">
+                <th class="px-4 py-3 w-10">
+                  <input type="checkbox" [checked]="isAllPendingSelected()" (change)="toggleAllRows($event)"
+                    class="h-4 w-4 rounded border-[#d1d9e2] text-[#1658b7] focus:ring-[#1658b7]">
+                </th>
+                <th class="px-4 py-3">Employee</th>
+                <th class="px-4 py-3">Date</th>
+                <th class="px-4 py-3">Project</th>
+                <th class="px-4 py-3">Module</th>
+                <th class="px-4 py-3">Activity</th>
+                <th class="px-4 py-3">Hours</th>
+                <th class="px-4 py-3">Status</th>
+                <th class="px-4 py-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#edf1f6]">
+              @for (row of paginatedRows(); track row.id) {
+              <tr class="hover:bg-[#fbfcfe]" [class.bg-[#f4f7fb]]="selectedRowIds().has(row.id)">
+                <td class="px-4 py-3.5">
+                  @if (row.status === 'Pending') {
+                  <input type="checkbox" [checked]="selectedRowIds().has(row.id)" (change)="toggleRowSelection(row.id)"
+                    class="h-4 w-4 rounded border-[#d1d9e2] text-[#1658b7] focus:ring-[#1658b7]">
+                  }
+                </td>
+                <td class="px-4 py-3.5 text-sm font-semibold text-[#25324a]">{{ row.name }}</td>
+                <td class="px-4 py-3.5 text-sm font-semibold text-[#4a5b75]">{{ row.date | date:'MMM d, y' }}</td>
+                <td class="px-4 py-3.5 text-sm font-medium text-[#4a5b75]">{{ row.projectName }}</td>
+                <td class="px-4 py-3.5 text-sm font-medium text-[#4a5b75]">{{ row.taskName }}</td>
+                <td class="px-4 py-3.5 text-sm font-medium text-[#4a5b75]">{{ row.activity }}</td>
+                <td class="px-4 py-3.5 text-sm font-bold text-[#222b38]">{{ row.hours | number:'1.1-1' }}</td>
+                <td class="px-4 py-3.5">
+                  <span
+                    class="inline-flex items-center gap-2 rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.08em]"
+                    [class]="statusClass(row.status)">
+                    <span class="h-2 w-2 rounded-full" [class]="statusDotClass(row.status)"></span>
+                    {{ row.status }}
+                  </span>
+                </td>
+                <td class="px-4 py-3.5 text-right">
+                  @if (row.status === 'Pending') {
+                  <div class="flex justify-end gap-2">
+                    <button type="button" (click)="reviewEntry(row, 'approve')" [disabled]="isAnyReviewActionBusy()"
+                      class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#e7f7ee] text-[#1f8a47] transition hover:bg-[#d8f0e2] disabled:cursor-not-allowed disabled:opacity-60"
+                      aria-label="Approve entry">
+                      @if (isReviewActionBusy(entryReviewTarget(row.id), 'approve')) {
+                      <lucide-icon [img]="loaderIcon" [size]="14" class="animate-spin"></lucide-icon>
+                      } @else {
+                      <lucide-icon [img]="approveIcon" [size]="14"></lucide-icon>
+                      }
+                    </button>
+                    <button type="button" (click)="reviewEntry(row, 'reject')" [disabled]="isAnyReviewActionBusy()"
+                      class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#fde9e6] text-[#d64536] transition hover:bg-[#f8d9d3] disabled:cursor-not-allowed disabled:opacity-60"
+                      aria-label="Reject entry">
+                      @if (isReviewActionBusy(entryReviewTarget(row.id), 'reject')) {
+                      <lucide-icon [img]="loaderIcon" [size]="14" class="animate-spin"></lucide-icon>
+                      } @else {
+                      <lucide-icon [img]="rejectIcon" [size]="14"></lucide-icon>
+                      }
+                    </button>
+                  </div>
+                  } @else {
+                  <span class="text-xs font-semibold text-[#7c879a]">—</span>
+                  }
+                </td>
+              </tr>
+              } @empty {
+              <tr>
+                <td class="px-4 py-10 text-center text-xs font-medium text-[#7c879a]" colspan="8">
+                  No timesheets found for the selected filters.
+                </td>
+              </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        
+        <!-- Pagination UI -->
+        <div class="flex items-center justify-between border-t border-[#edf1f6] bg-white px-4 py-3 sm:px-6">
+          <div class="hidden sm:flex sm:flex-1 sm:items-center sm:justify-between">
+            <div>
+              <p class="text-sm text-[#4a5b75]">
+                Showing <span class="font-semibold">{{ showingFrom() }}</span> to
+                <span class="font-semibold">{{ showingTo() }}</span> of
+                <span class="font-semibold">{{ totalEntries() }}</span> results
+              </p>
+            </div>
+            <div>
+              <nav class="isolate inline-flex -space-x-px rounded-md shadow-sm" aria-label="Pagination">
+                <button (click)="previousPage()" [disabled]="currentPage() === 1" class="relative inline-flex items-center rounded-l-md px-2 py-2 text-gray-400 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50">
+                  <span class="sr-only">Previous</span>
+                  <lucide-icon [img]="previousIcon" [size]="16"></lucide-icon>
+                </button>
+                @for (item of pageItems(); track $index) {
+                  @if (item === '...') {
+                    <span class="relative inline-flex items-center px-4 py-2 text-sm font-semibold text-gray-700 ring-1 ring-inset ring-gray-300 focus:outline-offset-0">...</span>
+                  } @else {
+                    <button (click)="goToPage($any(item))" [class.bg-[#1658b7]]="item === currentPage()" [class.text-white]="item === currentPage()" [class.text-gray-900]="item !== currentPage()" class="relative inline-flex items-center px-4 py-2 text-sm font-semibold ring-1 ring-inset ring-gray-300 hover:bg-gray-50 focus:z-20 focus:outline-offset-0">
+                      {{ item }}
+                    </button>
+                  }
+                }
+                <button (click)="nextPage()" [disabled]="currentPage() === totalPages()" class="relative inline-flex items-center rounded-r-md px-2 py-2 text-gray-400 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50">
+                  <span class="sr-only">Next</span>
+                  <lucide-icon [img]="nextIcon" [size]="16"></lucide-icon>
+                </button>
+              </nav>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </section>
+
+  @if (false) {
+  <section class="space-y-5">
+    <header class="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
+      <div class="space-y-2.5">
+        <p class="text-xs font-black uppercase tracking-[0.38em] text-[#184eaa]">Manager Timesheet Portal</p>
+        <div class="space-y-1.5">
+          <h1 class="text-[1.50rem] font-black leading-none tracking-[-0.04em] text-[#111418] md:text-[1.9rem]">
+            Approvals Overview
+          </h1>
+          <p class="max-w-2xl text-xs font-medium text-[#5f6f86] md:text-sm">
+            Review {{ reviewContext().summaryLabel.toLowerCase() }} submissions, inspect workload balance, and resolve
+            pending approvals from one focused workspace.
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-2.5 xl:items-end">
+        <div
+          class="inline-flex self-end rounded-[1.05rem] mr-12 bg-white/90 p-1 shadow-[0_20px_50px_rgba(31,52,94,0.08)] ring-1 ring-[#e9edf5]">
+          @for (period of reviewPeriods; track period) {
+          <button type="button" (click)="setReviewPeriod(period)"
+            class="rounded-[0.8rem] px-4 py-2 text-xs font-bold capitalize transition" [class]="reviewPeriod() === period
+              ? 'bg-white text-[#1748a5] shadow-[0_12px_24px_rgba(31,72,165,0.12)]'
+              : 'text-[#2e3642] hover:text-[#1748a5]'">
+            {{ period }}
+          </button>
+          }
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5 xl:justify-end">
+          <button type="button" (click)="shiftReviewWindow(-1)"
+            class="flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#51627a] shadow-[0_12px_30px_rgba(31,52,94,0.08)] ring-1 ring-[#e1e7f0] transition hover:bg-[#f8fbff]">
+            <lucide-icon [img]="previousIcon" [size]="15"></lucide-icon>
+          </button>
+
+          <div
+            class="rounded-[1.1rem] border border-white/75 bg-white/90 px-3 py-2 shadow-[0_18px_45px_rgba(31,52,94,0.08)]">
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="min-w-[175px]">
+                <p class="text-xs font-black uppercase tracking-[0.24em] text-[#7d8798]">Custom {{ reviewPeriod() }}</p>
+                <p class="mt-0.5 text-xs font-semibold text-[#2d3b53]">{{ reviewContext().summaryLabel }}</p>
+              </div>
+
+              <div class="flex items-center gap-1.5 rounded-[0.8rem] bg-[#f4f7fb] px-2.5 py-1.5 ring-1 ring-[#e3e8f0]">
+                <lucide-icon [img]="calendarIcon" [size]="14" class="text-[#6d7a90]"></lucide-icon>
+
+                @if (reviewPeriod() === 'day') {
+                <input type="date" [ngModel]="reviewDayInputValue()" (ngModelChange)="updateReviewDay($event)"
+                  class="bg-transparent text-[11px] font-semibold text-[#243247] outline-none" />
+                } @else if (reviewPeriod() === 'week') {
+                <input type="week" [ngModel]="reviewWeekInputValue()" (ngModelChange)="updateReviewWeek($event)"
+                  class="bg-transparent text-[11px] font-semibold text-[#243247] outline-none" />
+                } @else {
+                <input type="month" [ngModel]="reviewMonthInputValue()" (ngModelChange)="updateReviewMonth($event)"
+                  class="bg-transparent text-[11px] font-semibold text-[#243247] outline-none" />
+                }
+              </div>
+            </div>
+          </div>
+
+          <button type="button" (click)="shiftReviewWindow(1)"
+            class="flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#51627a] shadow-[0_12px_30px_rgba(31,52,94,0.08)] ring-1 ring-[#e1e7f0] transition hover:bg-[#f8fbff]">
+            <lucide-icon [img]="nextIcon" [size]="15"></lucide-icon>
+          </button>
+
+          <button type="button" (click)="jumpToCurrentReviewWindow()"
+            class="rounded-[0.8rem] bg-[#1658b7] px-3.5 py-2 text-[11px] font-bold text-white shadow-[0_14px_32px_rgba(22,88,183,0.22)] transition hover:bg-[#0f4ca3]">
+            Current
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="space-y-6">
+      <div class="space-y-6">
+        <section
+          class="rounded-[1.25rem] border border-white/80 bg-white/90 p-2.5 shadow-[0_18px_45px_rgba(31,52,94,0.08)]">
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" (click)="approvalTab.set('pending')"
+              class="rounded-[0.9rem] px-4 py-2 text-xs font-black uppercase tracking-[0.14em] transition"
+              [class]="approvalTab() === 'pending' ? 'bg-[#1658b7] text-white shadow-[0_14px_30px_rgba(22,88,183,0.24)]' : 'bg-[#eef1f5] text-[#4b5a70] hover:bg-[#e4e9f2]'">
+              Pending
+            </button>
+            <button type="button" (click)="approvalTab.set('approved')"
+              class="rounded-[0.9rem] px-4 py-2 text-xs font-black uppercase tracking-[0.14em] transition"
+              [class]="approvalTab() === 'approved' ? 'bg-[#167c33] text-white shadow-[0_14px_30px_rgba(22,124,51,0.18)]' : 'bg-[#eef1f5] text-[#4b5a70] hover:bg-[#e4e9f2]'">
+              Approved
+            </button>
+            <button type="button" (click)="approvalTab.set('rejected')"
+              class="rounded-[0.9rem] px-4 py-2 text-xs font-black uppercase tracking-[0.14em] transition"
+              [class]="approvalTab() === 'rejected' ? 'bg-[#c53324] text-white shadow-[0_14px_30px_rgba(197,51,36,0.18)]' : 'bg-[#eef1f5] text-[#4b5a70] hover:bg-[#e4e9f2]'">
+              Rejected
+            </button>
+          </div>
+        </section>
+
+        @if (approvalTab() === 'pending') {
+        <section
+          class="rounded-[1.5rem] border border-white/80 bg-white/90 p-3.5 shadow-[0_22px_60px_rgba(31,52,94,0.08)]">
+          <div class="grid gap-3 lg:grid-cols-[minmax(0,1.2fr)_210px_210px_auto]">
+            <label class="relative block">
+              <lucide-icon [img]="searchIcon" [size]="18"
+                class="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[#7d8698]"></lucide-icon>
+              <input type="text" [ngModel]="reviewSearch()" (ngModelChange)="updateReviewSearch($event)"
+                placeholder="Search employee name..."
+                class="w-full rounded-[0.9rem] border-none bg-[#eef1f5] py-2.5 pl-11 pr-4 text-sm font-medium text-[#243247] outline-none ring-1 ring-transparent transition focus:ring-2 focus:ring-[#c7d8ff]" />
+            </label>
+
+            <!-- <label class="block">
+              <select [ngModel]="reviewDepartment()" (ngModelChange)="updateReviewDepartment($event)"
+                class="w-full appearance-none rounded-[0.9rem] border-none bg-[#eef1f5] px-4 py-2.5 text-sm font-medium text-[#1a1f27] outline-none ring-1 ring-transparent transition focus:ring-2 focus:ring-[#c7d8ff]">
+                <option value="">All Departments</option>
+                @for (department of reviewDepartmentOptions(); track department) {
+                <option [value]="department">{{ department }}</option>
+                }
+              </select>
+            </label> -->
+
+            <label class="block">
+              <select [ngModel]="reviewStatus()" (ngModelChange)="updateReviewStatus($event)"
+                class="w-full appearance-none rounded-[0.9rem] border-none bg-[#eef1f5] px-4 py-2.5 text-sm font-medium text-[#1a1f27] outline-none ring-1 ring-transparent transition focus:ring-2 focus:ring-[#c7d8ff]">
+                <option value="">All Statuses</option>
+                <option value="Pending">Pending</option>
+                <option value="Approved">Approved</option>
+                <option value="Rejected">Rejected</option>
+                <option value="Mixed">Mixed</option>
+              </select>
+            </label>
+
+            <button type="button" (click)="clearReviewFilters()"
+              class="inline-flex items-center justify-center rounded-[0.9rem] bg-[#eef1f5] px-4 py-2.5 text-xs font-bold text-[#4b5a70] transition hover:bg-[#e4e9f2]">
+              Reset
+            </button>
+          </div>
+
+          <div class="mt-3.5 flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
+            <p class="text-sm font-medium text-[#44546c]">
+              {{ selectedApprovalCount() }} item{{ selectedApprovalCount() === 1 ? '' : 's' }} selected
+            </p>
+
+            <div class="flex flex-wrap gap-3">
+              <button type="button" (click)="rejectSelected()"
+                [disabled]="selectedApprovalCount() === 0 || isAnyReviewActionBusy()"
+                class="inline-flex min-w-[150px] items-center justify-center gap-2 rounded-[0.8rem] bg-white px-4 py-2.5 text-sm font-bold text-[#18181b] shadow-[0_12px_30px_rgba(15,23,42,0.05)] ring-1 ring-[#e3e8f0] transition hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50">
+                @if (isReviewActionBusy('bulk', 'reject')) {
+                <lucide-icon [img]="loaderIcon" [size]="18" class="animate-spin"></lucide-icon>
+                } @else {
+                <lucide-icon [img]="rejectIcon" [size]="18"></lucide-icon>
+                }
+                Reject Selected
+              </button>
+
+              <button type="button" (click)="approveSelected()"
+                [disabled]="selectedApprovalCount() === 0 || isAnyReviewActionBusy()"
+                class="inline-flex min-w-[175px] items-center justify-center gap-2 rounded-[0.8rem] bg-[#1658b7] px-4 py-2.5 text-sm font-bold text-white shadow-[0_16px_36px_rgba(22,88,183,0.28)] transition hover:bg-[#0f4ca3] disabled:cursor-not-allowed disabled:opacity-50">
+                @if (isReviewActionBusy('bulk', 'approve')) {
+                <lucide-icon [img]="loaderIcon" [size]="18" class="animate-spin"></lucide-icon>
+                } @else {
+                <lucide-icon [img]="approveIcon" [size]="18"></lucide-icon>
+                }
+                Approve Selected
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section class="space-y-6">
+          @for (group of filteredApprovalGroups(); track group.id) {
+          <article (click)="selectApprovalCard(group.id)" class="rounded-[1.5rem] border bg-white/92 p-4 transition-all"
+            [class]="approvalCardClass(group)">
+            <div class="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
+              <div class="flex items-start gap-3">
+                <button type="button" (click)="toggleApprovalSelection(group, $event)"
+                  class="mt-2 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-sm font-black transition"
+                  [class]="isApprovalSelected(group.id)
+                    ? 'border-[#1658b7] bg-[#1658b7] text-white'
+                    : group.actionableEntryIds.length
+                      ? 'border-[#c9d3e3] bg-white text-transparent hover:border-[#1658b7]'
+                      : 'border-[#e4e7ec] bg-[#f8f9fb] text-transparent opacity-60'">
+                  x
+                </button>
+
+                @if (group.avatarUrl) {
+                <img [src]="group.avatarUrl" [alt]="group.name"
+                  class="h-14 w-14 rounded-[1rem] object-cover shadow-[0_12px_28px_rgba(15,23,42,0.14)]" />
+                } @else {
+                <div
+                  class="flex h-14 w-14 items-center justify-center rounded-[1rem] text-base font-black text-white shadow-[0_12px_28px_rgba(15,23,42,0.14)]"
+                  [style.background]="group.avatarGradient">
+                  {{ group.initials }}
+                </div>
+                }
+
+                <div class="space-y-2">
+                  <div class="flex flex-wrap items-center gap-3">
+                    <h2 class="text-[1.35rem] font-bold tracking-[-0.03em] text-[#12161c]">{{ group.name }}</h2>
+                    <span [class]="approvalBadgeClass(group.status)"
+                      class="inline-flex rounded-full px-3 py-1 text-[9px] font-black uppercase tracking-[0.2em]">
+                      {{ group.statusLabel }}
+                    </span>
+                  </div>
+
+                  <p class="text-sm font-medium text-[#304968]">
+                    {{ group.secondaryLabel }}
+                    <span class="text-[#8a94a6]"> - {{ group.periodLabel }}</span>
+                  </p>
+                  <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#7c879a]">{{ group.employeeId }}
+                  </p>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-3 xl:justify-end">
+                @if (group.actionableEntryIds.length > 0) {
+                <button type="button" (click)="approveGroup(group, $event)" [disabled]="isAnyReviewActionBusy()"
+                  class="rounded-full px-3 py-1 text-sm font-black uppercase tracking-[0.14em] text-[#1748a5] transition hover:bg-[#edf4ff] disabled:cursor-not-allowed disabled:opacity-50">
+                  @if (isReviewActionBusy(group.id, 'approve')) {
+                  <span class="inline-flex items-center gap-2">
+                    <lucide-icon [img]="loaderIcon" [size]="16" class="animate-spin"></lucide-icon>
+                    Approving
+                  </span>
+                  } @else {
+                  Approve
+                  }
+                </button>
+
+                <button type="button" (click)="rejectGroup(group, $event)" [disabled]="isAnyReviewActionBusy()"
+                  class="rounded-full px-3 py-1 text-sm font-black uppercase tracking-[0.14em] text-[#c1121f] transition hover:bg-[#fff1f2] disabled:cursor-not-allowed disabled:opacity-50">
+                  @if (isReviewActionBusy(group.id, 'reject')) {
+                  <span class="inline-flex items-center gap-2">
+                    <lucide-icon [img]="loaderIcon" [size]="16" class="animate-spin"></lucide-icon>
+                    Rejecting
+                  </span>
+                  } @else {
+                  Reject
+                  }
+                </button>
+                } @else {
+                <div class="rounded-full bg-[#f4f6fa] px-4 py-2 text-sm font-bold text-[#7d8798]">
+                  {{ group.status === 'Approved' ? 'Already Approved' : group.status === 'Rejected' ? 'Rejected' : 'No
+                  Action' }}
+                </div>
+                }
+
+                <button type="button" (click)="openApprovalDetails(group.id); $event.stopPropagation()"
+                  class="min-w-[142px] rounded-[0.75rem] border border-[#dde3ed] bg-white px-3.5 py-2 text-xs font-semibold text-[#455468] transition hover:border-[#c8d2e3] hover:bg-[#f8fafc]">
+                  View Details
+                </button>
+              </div>
+            </div>
+
+            <div class="mt-4 flex flex-wrap justify-stretch gap-2">
+              @for (chip of group.periodChips; track chip.key) {
+              <div [class]="approvalChipClass(chip)"
+                class="flex-1 rounded-[0.85rem] px-2.5 py-2 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.65)]">
+                <p class="text-[9px] font-black uppercase tracking-[0.14em]">{{ chip.label }}</p>
+                <p class="mt-0.5 text-[11px] font-semibold text-current/70">{{ chip.sublabel }}</p>
+                <p class="mt-1 text-[1.15rem] font-black tracking-[-0.04em]">{{ chip.hours | number:'1.1-1' }}h</p>
+              </div>
+              }
+            </div>
+          </article>
+          } @empty {
+          <div
+            class="rounded-[1.5rem] border border-dashed border-[#d5dce7] bg-white/75 px-4 py-10 text-center shadow-[0_18px_50px_rgba(31,52,94,0.05)]">
+            <p class="text-lg font-bold tracking-[-0.03em] text-[#152033]">No approvals found for this view.</p>
+            <p class="mt-1.5 text-xs font-medium text-[#6b778b]">
+              Try a different period or clear the department and status filters.
+            </p>
+          </div>
+          }
+        </section>
+        }
+
+        @if (approvalTab() === 'approved') {
+        <section
+          class="rounded-[1.5rem] border border-white/80 bg-white/90 p-4 shadow-[0_22px_60px_rgba(31,52,94,0.08)]">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-black uppercase tracking-[0.18em] text-[#167c33]">Approved Timesheets</h3>
+              <p class="mt-1 text-xs font-medium text-[#5f6f86]">{{ approvedReviewEntries().length }} entry{{
+                approvedReviewEntries().length === 1 ? '' : 'ies' }}</p>
+            </div>
+            <button type="button" (click)="exportApprovedTimesheets()"
+              class="inline-flex items-center gap-2 rounded-[0.9rem] bg-white px-4 py-2 text-xs font-bold text-[#4a5b75] shadow-sm ring-1 ring-[#e2e8f0] transition hover:bg-[#f8fafc] hover:text-[#111827]">
+              <lucide-icon [img]="downloadIcon" [size]="14"></lucide-icon>
+              Export
+            </button>
+          </div>
+
+          <div class="mt-3 overflow-hidden rounded-[1.15rem] border border-[#edf1f6]">
+            <div class="max-h-[560px] overflow-auto bg-white">
+              <table class="min-w-full border-collapse">
+                <thead class="sticky top-0 bg-[#fafbfd] shadow-[0_1px_0_#edf1f6]">
+                  <tr class="text-left text-[10px] font-black uppercase tracking-[0.16em] text-[#98a2b3]">
+                    <th class="px-4 py-3">Employee</th>
+                    <th class="px-4 py-3">Date</th>
+                    <th class="px-4 py-3">Project</th>
+                    <th class="px-4 py-3">Task</th>
+                    <th class="px-4 py-3">Hours</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[#edf1f6]">
+                  @for (row of approvedReviewEntries(); track row.id) {
+                  <tr class="hover:bg-[#fbfcfe]">
+                    <td class="px-4 py-3.5 text-sm font-semibold text-[#25324a]">{{ row.name }}</td>
+                    <td class="px-4 py-3.5 text-sm font-semibold text-[#4a5b75]">{{ row.date | date:'MMM d, y' }}</td>
+                    <td class="px-4 py-3.5 text-sm font-medium text-[#4a5b75]">{{ row.projectName }}</td>
+                    <td class="px-4 py-3.5 text-sm font-medium text-[#4a5b75]">{{ row.taskName }}</td>
+                    <td class="px-4 py-3.5 text-sm font-bold text-[#222b38]">{{ row.hours | number:'1.1-1' }}</td>
+                  </tr>
+                  } @empty {
+                  <tr>
+                    <td class="px-4 py-10 text-center text-xs font-medium text-[#7c879a]" colspan="5">No approved
+                      entries for this period.</td>
+                  </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+        }
+
+        @if (approvalTab() === 'rejected') {
+        <section
+          class="rounded-[1.5rem] border border-white/80 bg-white/90 p-4 shadow-[0_22px_60px_rgba(31,52,94,0.08)]">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-black uppercase tracking-[0.18em] text-[#c53324]">Rejected Timesheets</h3>
+              <p class="mt-1 text-xs font-medium text-[#5f6f86]">{{ rejectedReviewEntries().length }} entry{{
+                rejectedReviewEntries().length === 1 ? '' : 'ies' }}</p>
+            </div>
+          </div>
+
+          <div class="mt-3 overflow-hidden rounded-[1.15rem] border border-[#edf1f6]">
+            <div class="max-h-[560px] overflow-auto bg-white">
+              <table class="min-w-full border-collapse">
+                <thead class="sticky top-0 bg-[#fafbfd] shadow-[0_1px_0_#edf1f6]">
+                  <tr class="text-left text-[10px] font-black uppercase tracking-[0.16em] text-[#98a2b3]">
+                    <th class="px-4 py-3">Employee</th>
+                    <th class="px-4 py-3">Date</th>
+                    <th class="px-4 py-3">Project</th>
+                    <th class="px-4 py-3">Task</th>
+                    <th class="px-4 py-3">Hours</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[#edf1f6]">
+                  @for (row of rejectedReviewEntries(); track row.id) {
+                  <tr class="hover:bg-[#fbfcfe]">
+                    <td class="px-4 py-3.5 text-sm font-semibold text-[#25324a]">{{ row.name }}</td>
+                    <td class="px-4 py-3.5 text-sm font-semibold text-[#4a5b75]">{{ row.date | date:'MMM d, y' }}</td>
+                    <td class="px-4 py-3.5 text-sm font-medium text-[#4a5b75]">{{ row.projectName }}</td>
+                    <td class="px-4 py-3.5 text-sm font-medium text-[#4a5b75]">{{ row.taskName }}</td>
+                    <td class="px-4 py-3.5 text-sm font-bold text-[#222b38]">{{ row.hours | number:'1.1-1' }}</td>
+                  </tr>
+                  } @empty {
+                  <tr>
+                    <td class="px-4 py-10 text-center text-xs font-medium text-[#7c879a]" colspan="5">No rejected
+                      entries for this period.</td>
+                  </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+        }
+      </div>
+
+      <aside
+        class="hidden self-start rounded-[1.7rem] border border-white/75 bg-[#eef1f6] p-4 shadow-[0_28px_80px_rgba(31,52,94,0.10)] xl:sticky xl:top-6">
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <h2 class="text-[1.55rem] font-black tracking-[-0.04em] text-[#14181f]">Details</h2>
+            <p class="mt-1 text-xs font-medium text-[#687588]">
+              {{ detailApproval()?.periodLabel || reviewContext().summaryLabel }}
+            </p>
+          </div>
+
+          <button type="button" (click)="closeApprovalDetails()"
+            class="flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#788396] shadow-[0_10px_24px_rgba(15,23,42,0.08)] transition hover:text-[#111827]">
+            <lucide-icon [img]="closeIcon" [size]="16"></lucide-icon>
+          </button>
+        </div>
+
+        @if (detailApproval(); as detail) {
+        <div class="mt-5 space-y-4">
+          <div class="flex items-center gap-3">
+            @if (detail?.avatarUrl) {
+            <img [src]="detail?.avatarUrl" [alt]="detail?.name"
+              class="h-14 w-14 rounded-[1rem] object-cover shadow-[0_14px_30px_rgba(15,23,42,0.14)]" />
+            } @else {
+            <div
+              class="flex h-14 w-14 items-center justify-center rounded-[1rem] text-base font-black text-white shadow-[0_14px_30px_rgba(15,23,42,0.14)]"
+              [style.background]="detail?.avatarGradient">
+              {{ detail?.initials }}
+            </div>
+            }
+
+            <div class="space-y-1">
+              <h3 class="text-[1.35rem] font-bold tracking-[-0.04em] text-[#101418]">{{ detail?.name }}</h3>
+              <p class="text-[11px] font-black uppercase tracking-[0.14em] text-[#1748a5]">{{ detail?.designation }}</p>
+              <p class="text-[11px] font-semibold text-[#7d8798]">{{ detail?.employeeId }} - {{ detail?.department }}
+              </p>
+            </div>
+          </div>
+
+          <div class="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-2">
+            <div class="rounded-[1.15rem] bg-white p-3.5 shadow-[0_18px_45px_rgba(15,23,42,0.08)]">
+              <p class="text-xs font-black uppercase tracking-[0.18em] text-[#6d7789]">Total Hours</p>
+              <p class="mt-1.5 text-[1.55rem] font-black tracking-[-0.05em] text-[#14181f]">
+                {{ detail?.totalHours | number:'1.1-1' }}
+                <span class="text-sm font-medium text-[#6d7789]">h</span>
+              </p>
+            </div>
+
+            <div class="rounded-[1.15rem] bg-white p-3.5 shadow-[0_18px_45px_rgba(15,23,42,0.08)]">
+              <p class="text-xs font-black uppercase tracking-[0.18em] text-[#6d7789]">Overtime</p>
+              <p class="mt-1.5 text-[1.55rem] font-black tracking-[-0.05em]"
+                [class]="(detail?.overtimeHours ?? 0) > 0 ? 'text-[#c1121f]' : 'text-[#14181f]'">
+                {{ detail?.overtimeHours | number:'1.1-1' }}
+                <span class="text-sm font-medium text-[#6d7789]">h</span>
+              </p>
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            <p class="text-[11px] font-black uppercase tracking-[0.2em] text-[#2b3445]">Project Allocations</p>
+
+            @for (allocation of detail?.allocations ?? []; track allocation.code) {
+            <article class="rounded-[1.15rem] bg-white p-4 shadow-[0_18px_45px_rgba(15,23,42,0.08)]">
+              <div class="flex items-start justify-between gap-4">
+                <span
+                  class="rounded-md bg-[#e7eefc] px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.08em] text-[#1748a5]">
+                  {{ allocation.code }}
+                </span>
+                <span class="text-[1.25rem] font-black tracking-[-0.05em] text-[#101418]">{{ allocation.hours |
+                  number:'1.1-1' }}h</span>
+              </div>
+
+              <h4 class="mt-3 text-[1.15rem] font-bold tracking-[-0.04em] text-[#12161c]">{{ allocation.title }}</h4>
+              <p class="mt-2 line-clamp-3 text-xs font-medium leading-5 text-[#596579]">{{ allocation.description }}</p>
+            </article>
+            } @empty {
+            <div class="rounded-[1.15rem] bg-white p-4 text-center shadow-[0_18px_45px_rgba(15,23,42,0.08)]">
+              <p class="text-xs font-semibold text-[#667085]">No project allocations available for this selection.</p>
+            </div>
+            }
+          </div>
+
+          <div class="space-y-2 pt-1">
+            <button type="button" (click)="approveGroup($any(detail))"
+              [disabled]="detail?.actionableEntryIds?.length === 0 || isAnyReviewActionBusy()"
+              class="inline-flex w-full items-center justify-center gap-2 rounded-[0.9rem] bg-[#1658b7] px-4 py-3 text-base font-bold text-white shadow-[0_16px_36px_rgba(22,88,183,0.28)] transition hover:bg-[#0f4ca3] disabled:cursor-not-allowed disabled:opacity-50">
+              @if (detail?.id && isReviewActionBusy($any(detail).id, 'approve')) {
+              <lucide-icon [img]="loaderIcon" [size]="20" class="animate-spin"></lucide-icon>
+              } @else {
+              <lucide-icon [img]="approveIcon" [size]="20"></lucide-icon>
+              }
+              {{ detail ? detailPrimaryLabel($any(detail)) : '' }}
+            </button>
+
+            @if ((detail?.actionableEntryIds?.length ?? 0) > 0) {
+            <button type="button" (click)="detail ? rejectGroup($any(detail)) : null"
+              [disabled]="isAnyReviewActionBusy()"
+              class="inline-flex w-full items-center justify-center gap-2 rounded-[0.9rem] border border-[#d6dce8] bg-white px-4 py-2.5 text-sm font-bold text-[#1c2430] transition hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-50">
+              @if (detail?.id && isReviewActionBusy($any(detail).id, 'reject')) {
+              <lucide-icon [img]="loaderIcon" [size]="18" class="animate-spin"></lucide-icon>
+              } @else {
+              <lucide-icon [img]="rejectIcon" [size]="18"></lucide-icon>
+              }
+              Reject Entry
+            </button>
+            }
+          </div>
+
+          <p class="px-1 text-[11px] font-medium italic text-[#768295]">{{ detail ? detailNote($any(detail)) : '' }}</p>
+        </div>
+        } @else {
+        <div class="mt-7 rounded-[1.3rem] bg-white/80 px-4 py-7 text-center shadow-[0_18px_45px_rgba(15,23,42,0.06)]">
+          <p class="text-base font-bold tracking-[-0.03em] text-[#14181f]">Select an approval card</p>
+          <p class="mt-1.5 text-xs font-medium text-[#6d7789]">
+            Pick any employee entry from the left to inspect allocations and approve the submission.
+          </p>
+        </div>
+        }
+      </aside>
+
+      @if (showApprovalModal()) {
+      @if (modalApproval(); as approval) {
+      <div class="fixed inset-0 z-50 flex items-center justify-center px-4 py-6">
+        <div class="absolute inset-0 bg-[#111827]/45 backdrop-blur-[2px]" (click)="closeApprovalModal()"></div>
+
+        <div
+          class="relative w-full max-w-5xl rounded-[1.5rem] border border-white/80 bg-white p-5 shadow-[0_28px_90px_rgba(15,23,42,0.32)]">
+          <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+              <h2 class="text-[1.45rem] font-bold tracking-[-0.03em] text-[#1a1f27]">Daily Time Entries</h2>
+              <p class="mt-1 text-sm font-medium text-[#6b778c]">{{ approval?.name }} - {{ approval?.periodLabel }}</p>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button type="button" (click)="exportExcelData($any(approval))" title="Export Excel Data"
+                class="flex h-9 w-9 items-center justify-center rounded-[0.85rem] bg-[#f4f7fb] text-[#7c8799] ring-1 ring-[#e5eaf1] transition hover:bg-[#eef3f8] hover:text-[#1f2a37]">
+                <lucide-icon [img]="downloadIcon" [size]="15"></lucide-icon>
+              </button>
+              <button type="button" (click)="closeApprovalModal()"
+                class="flex h-9 w-9 items-center justify-center rounded-[0.85rem] bg-[#f4f7fb] text-[#7c8799] ring-1 ring-[#e5eaf1] transition hover:bg-[#eef3f8] hover:text-[#1f2a37]">
+                <lucide-icon [img]="closeIcon" [size]="16"></lucide-icon>
+              </button>
+            </div>
+          </div>
+
+          <div class="mt-5 overflow-hidden rounded-[1.15rem] border border-[#edf1f6]">
+            <div class="overflow-x-auto overflow-y-auto max-h-[50vh]">
+              <table class="min-w-full border-collapse relative">
+                <thead class="bg-[#fafbfd] sticky top-0 z-10 shadow-[0_1px_0_#edf1f6]">
+                  <tr class="text-left text-[10px] font-black uppercase tracking-[0.16em] text-[#98a2b3]">
+                    <th class="px-4 py-3">Date & Day</th>
+                    <th class="px-4 py-3">Project Name</th>
+                    <th class="px-4 py-3">Module Name</th>
+                    <th class="px-4 py-3">Activity</th>
+                    <th class="px-4 py-3">Hours</th>
+                    <th class="px-4 py-3">Status</th>
+                    <th class="px-4 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+
+                <tbody class="divide-y divide-[#edf1f6] bg-white">
+                  @for (entry of approval?.entries ?? []; track entry.id) {
+                  <tr (click)="selectApprovalEntry(entry.id)" class="cursor-pointer transition"
+                    [class]="activeApprovalEntryId() === entry.id ? 'bg-[#f8fbff]' : 'hover:bg-[#fbfcfe]'">
+                    <td class="px-4 py-3.5">
+                      <div class="text-sm font-bold text-[#25324a]">{{ entry.date | date:'MMM d' }}</div>
+                      <div class="text-xs font-medium text-[#9aa4b5]">{{ entry.date | date:'EEEE' }}</div>
+                    </td>
+                    <td class="px-4 py-3.5 text-sm font-semibold text-[#4a5b75]">{{ entry.projectName }}</td>
+                    <td class="px-4 py-3.5 text-sm font-semibold text-[#4a5b75]">
+                      {{ entry.taskName }}
+                    </td>
+                    <td class="px-4 py-3.5">
+                      <span
+                        class="inline-flex rounded-full bg-[#f1f4f8] px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.08em] text-[#768295]">
+                        {{ entry.activity }}
+                      </span>
+                    </td>
+                    <td class="px-4 py-3.5 text-sm font-bold text-[#222b38]">{{ entry.hours | number:'1.1-1' }}</td>
+                    <td class="px-4 py-3.5">
+                      <span [class]="modalStatusClass(entry.status)"
+                        class="inline-flex rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.08em]">
+                        {{ entry.statusLabel }}
+                      </span>
+                    </td>
+                    <td class="px-4 py-3.5 text-right">
+                      @if (entry.status === 'Pending') {
+                      <div class="flex justify-end gap-2">
+                        <button type="button"
+                          (click)="$event.stopPropagation(); selectApprovalEntry(entry.id); reviewEntry(entry, 'approve')"
+                          [disabled]="isAnyReviewActionBusy()"
+                          class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#e7f7ee] text-[#1f8a47] transition hover:bg-[#d8f0e2] disabled:cursor-not-allowed disabled:opacity-60"
+                          aria-label="Approve entry">
+                          @if (isReviewActionBusy(entryReviewTarget(entry.id), 'approve')) {
+                          <lucide-icon [img]="loaderIcon" [size]="14" class="animate-spin"></lucide-icon>
+                          } @else {
+                          <lucide-icon [img]="approveIcon" [size]="14"></lucide-icon>
+                          }
+                        </button>
+                        <button type="button"
+                          (click)="$event.stopPropagation(); selectApprovalEntry(entry.id); reviewEntry(entry, 'reject')"
+                          [disabled]="isAnyReviewActionBusy()"
+                          class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#fde9e6] text-[#d64536] transition hover:bg-[#f8d9d3] disabled:cursor-not-allowed disabled:opacity-60"
+                          aria-label="Reject entry">
+                          @if (isReviewActionBusy(entryReviewTarget(entry.id), 'reject')) {
+                          <lucide-icon [img]="loaderIcon" [size]="14" class="animate-spin"></lucide-icon>
+                          } @else {
+                          <lucide-icon [img]="rejectIcon" [size]="14"></lucide-icon>
+                          }
+                        </button>
+                      </div>
+                      } @else {
+                      <div class="flex justify-end">
+                        <span class="inline-flex h-8 w-8 items-center justify-center rounded-full" [class]="entry.status === 'Approved'
+                            ? 'bg-[#e7f7ee] text-[#1f8a47]'
+                            : 'bg-[#fde9e6] text-[#d64536]'">
+                          <lucide-icon [img]="entry.status === 'Approved' ? approveIcon : rejectIcon"
+                            [size]="14"></lucide-icon>
+                        </span>
+                      </div>
+                      }
+                    </td>
+                  </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          @if (modalActiveEntry(); as activeEntry) {
+          <div class="mt-4 rounded-[1rem] bg-[#f8fafc] px-4 py-3 text-sm font-medium italic leading-6 text-[#5d6b82]">
+            "{{ activeEntry?.description }}"
+          </div>
+          }
+
+          <div
+            class="mt-5 flex flex-col gap-3 rounded-[1rem] bg-[#171c23] px-4 py-3 text-white shadow-[0_18px_45px_rgba(15,23,42,0.25)] sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p class="text-[10px] font-black uppercase tracking-[0.18em] text-white/55">Review Status</p>
+              <p class="mt-1 text-sm font-semibold">{{ modalReviewSummary() }}</p>
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+              <button type="button" (click)="discardApprovalDraft()"
+                class="rounded-[0.8rem] border border-white/12 px-4 py-2 text-sm font-semibold text-white/80 transition hover:bg-white/5 hover:text-white">
+                Discard Draft
+              </button>
+
+              <button type="button" (click)="finalizeApprovalReview()"
+                [disabled]="(approval?.actionableEntryIds?.length ?? 0) === 0 || isAnyReviewActionBusy()"
+                class="inline-flex items-center gap-2 rounded-[0.8rem] bg-[#1658b7] px-4 py-2 text-sm font-bold text-white transition hover:bg-[#0f4ca3] disabled:cursor-not-allowed disabled:opacity-50">
+                @if (approval?.id && isReviewActionBusy('modal-' + $any(approval).id, 'approve')) {
+                <lucide-icon [img]="loaderIcon" [size]="16" class="animate-spin"></lucide-icon>
+                } @else {
+                <lucide-icon [img]="approveIcon" [size]="16"></lucide-icon>
+                }
+                Finalize Review
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+      }
+      }
+    </div>
+  </section>
+  }
+</div>
+}

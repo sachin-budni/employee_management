@@ -1,0 +1,469 @@
+<section class="mt-6 rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
+  <form [formGroup]="filterForm" class="space-y-6">
+    <div class="grid grid-cols-1 items-end gap-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+      <!-- Start Date -->
+      <div class="space-y-2">
+        <label class="text-[10px] font-black uppercase tracking-widest text-slate-500">Start Date</label>
+        <div class="relative">
+          <input
+            type="date"
+            formControlName="start_date"
+            class="w-full rounded-xl border-none bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700 outline-none transition-all focus:ring-2 focus:ring-indigo-500" />
+        </div>
+      </div>
+
+      <!-- End Date -->
+      <div class="space-y-2">
+        <label class="text-[10px] font-black uppercase tracking-widest text-slate-500">End Date</label>
+        <input
+          type="date"
+          formControlName="end_date"
+          class="w-full rounded-xl border-none bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700 outline-none transition-all focus:ring-2 focus:ring-indigo-500" />
+      </div>
+
+      <!-- Status Multi-Select -->
+      @if (isFilterVisible('status')) {
+      <div class="space-y-2 sm:col-span-2">
+        <div class="flex items-center justify-between gap-2">
+          <label class="text-[10px] font-black uppercase tracking-widest text-slate-500">Status</label>
+          <div class="flex items-center gap-2">
+            @if (selectedStatuses().length > 0) {
+              <button type="button" (click)="clearSelectedStatuses()" class="text-[10px] font-black uppercase tracking-widest text-indigo-600 transition hover:text-indigo-700">Clear</button>
+            }
+            <button type="button" (click)="toggleFilter('status')" class="text-[10px] text-slate-400 hover:text-rose-500"><lucide-icon [img]="xIcon" [size]="12"></lucide-icon></button>
+          </div>
+        </div>
+        <div class="relative status-picker-container">
+          <div class="flex min-h-[44px] w-full flex-wrap items-center gap-2 rounded-xl bg-slate-50 px-3 py-2 transition-all focus-within:ring-2 focus-within:ring-indigo-500">
+            @for (status of selectedStatuses(); track status) {
+              <span class="inline-flex max-w-full items-center gap-1.5 rounded-lg bg-emerald-50 py-1.5 pl-2.5 pr-1.5 text-xs font-bold text-emerald-700 ring-1 ring-emerald-100">
+                <span class="max-w-[150px] truncate">{{ status }}</span>
+                <button type="button" (click)="removeStatus(status)" class="flex h-5 w-5 items-center justify-center rounded-full text-emerald-500 transition hover:bg-emerald-100 hover:text-emerald-700">
+                  <lucide-icon [img]="xIcon" [size]="12"></lucide-icon>
+                </button>
+              </span>
+            }
+            <div class="relative min-w-[160px] flex-1">
+              <lucide-icon [img]="searchIcon" [size]="17" class="pointer-events-none absolute left-1 top-1/2 -translate-y-1/2 text-slate-400"></lucide-icon>
+              <input
+                type="text"
+                formControlName="status_search"
+                (focus)="openStatusPicker()"
+                (input)="onStatusSearch($any($event.target).value)"
+                [placeholder]="selectedStatuses().length ? 'Add status...' : 'Search and select statuses'"
+                class="w-full border-none bg-transparent py-1.5 pl-8 pr-2 text-sm font-medium text-slate-700 outline-none placeholder:text-slate-400" />
+            </div>
+          </div>
+          @if (statusPickerOpen()) {
+            <div class="absolute left-0 right-0 top-full z-30 mt-2 max-h-60 overflow-y-auto rounded-xl border border-slate-100 bg-white p-2 shadow-xl shadow-slate-200/70">
+              @for (option of filteredStatusSuggestions(); track option.value) {
+                <button type="button" (click)="selectStatus(option)" class="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition hover:bg-slate-50">
+                  <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-[11px] font-black text-emerald-600">{{ option.label.charAt(0) }}</span>
+                  <span class="min-w-0 flex-1">
+                    <span class="block truncate text-sm font-bold text-slate-700">{{ option.label }}</span>
+                  </span>
+                </button>
+              } @empty {
+                <p class="px-3 py-4 text-center text-xs font-semibold text-slate-400">No statuses found</p>
+              }
+            </div>
+          }
+        </div>
+      </div>
+      }
+
+      <!-- Department -->
+      @if (isFilterVisible('department')) {
+      <div class="space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <label class="text-[10px] font-black uppercase tracking-widest text-slate-500">Department</label>
+          <button type="button" (click)="toggleFilter('department')" class="text-[10px] text-slate-400 hover:text-rose-500"><lucide-icon [img]="xIcon" [size]="12"></lucide-icon></button>
+        </div>
+        <input
+          type="text"
+          formControlName="department"
+          placeholder="Any department"
+          class="w-full rounded-xl border-none bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700 outline-none transition-all placeholder:text-slate-400 focus:ring-2 focus:ring-indigo-500" />
+      </div>
+      }
+
+      <!-- Project Multi-Select -->
+      @if (isFilterVisible('project')) {
+      <div class="space-y-2 sm:col-span-2">
+        <div class="flex items-center justify-between gap-2">
+          <label class="text-[10px] font-black uppercase tracking-widest text-slate-500">Projects</label>
+          <div class="flex items-center gap-2">
+            @if (selectedProjects().length > 0) {
+              <button type="button" (click)="clearSelectedProjects()" class="text-[10px] font-black uppercase tracking-widest text-indigo-600 transition hover:text-indigo-700">Clear</button>
+            }
+            <button type="button" (click)="toggleFilter('project')" class="text-[10px] text-slate-400 hover:text-rose-500"><lucide-icon [img]="xIcon" [size]="12"></lucide-icon></button>
+          </div>
+        </div>
+        <div class="relative project-picker-container">
+          <div class="flex min-h-[44px] w-full flex-wrap items-center gap-2 rounded-xl bg-slate-50 px-3 py-2 transition-all focus-within:ring-2 focus-within:ring-indigo-500">
+            @for (project of selectedProjects(); track project.id) {
+              <span class="inline-flex max-w-full items-center gap-1.5 rounded-lg bg-violet-50 py-1.5 pl-2.5 pr-1.5 text-xs font-bold text-violet-700 ring-1 ring-violet-100">
+                <span class="max-w-[150px] truncate">{{ project.name }}</span>
+                <button type="button" (click)="removeProject(project.id)" class="flex h-5 w-5 items-center justify-center rounded-full text-violet-500 transition hover:bg-violet-100 hover:text-violet-700">
+                  <lucide-icon [img]="xIcon" [size]="12"></lucide-icon>
+                </button>
+              </span>
+            }
+            <div class="relative min-w-[160px] flex-1">
+              <lucide-icon [img]="searchIcon" [size]="17" class="pointer-events-none absolute left-1 top-1/2 -translate-y-1/2 text-slate-400"></lucide-icon>
+              <input
+                type="text"
+                formControlName="project_search"
+                (focus)="openProjectPicker()"
+                (input)="onProjectSearch($any($event.target).value)"
+                [placeholder]="selectedProjects().length ? 'Add project...' : 'Search and select projects'"
+                class="w-full border-none bg-transparent py-1.5 pl-8 pr-2 text-sm font-medium text-slate-700 outline-none placeholder:text-slate-400" />
+            </div>
+          </div>
+          @if (projectPickerOpen()) {
+            <div class="absolute left-0 right-0 top-full z-30 mt-2 max-h-60 overflow-y-auto rounded-xl border border-slate-100 bg-white p-2 shadow-xl shadow-slate-200/70">
+              @for (project of filteredProjectSuggestions(); track project.id) {
+                <button type="button" (click)="selectProject(project)" class="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition hover:bg-slate-50">
+                  <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-violet-50 text-[11px] font-black text-violet-600">{{ project.name.charAt(0) }}</span>
+                  <span class="min-w-0 flex-1">
+                    <span class="block truncate text-sm font-bold text-slate-700">{{ project.name }}</span>
+                  </span>
+                </button>
+              } @empty {
+                <p class="px-3 py-4 text-center text-xs font-semibold text-slate-400">No projects found</p>
+              }
+            </div>
+          }
+        </div>
+      </div>
+      }
+
+      <!-- Task / Module Multi-Select -->
+      @if (isFilterVisible('task')) {
+      <div class="space-y-2 sm:col-span-2">
+        <div class="flex items-center justify-between gap-2">
+          <label class="text-[10px] font-black uppercase tracking-widest text-slate-500">Modules / Tasks</label>
+          <div class="flex items-center gap-2">
+            @if (selectedTasks().length > 0) {
+              <button type="button" (click)="clearSelectedTasks()" class="text-[10px] font-black uppercase tracking-widest text-indigo-600 transition hover:text-indigo-700">Clear</button>
+            }
+            <button type="button" (click)="toggleFilter('task')" class="text-[10px] text-slate-400 hover:text-rose-500"><lucide-icon [img]="xIcon" [size]="12"></lucide-icon></button>
+          </div>
+        </div>
+        <div class="relative task-picker-container">
+          <div class="flex min-h-[44px] w-full flex-wrap items-center gap-2 rounded-xl bg-slate-50 px-3 py-2 transition-all focus-within:ring-2 focus-within:ring-indigo-500">
+            @for (task of selectedTasks(); track task.id) {
+              <span class="inline-flex max-w-full items-center gap-1.5 rounded-lg bg-sky-50 py-1.5 pl-2.5 pr-1.5 text-xs font-bold text-sky-700 ring-1 ring-sky-100">
+                <span class="max-w-[150px] truncate">{{ task.title }}</span>
+                <button type="button" (click)="removeTask(task.id)" class="flex h-5 w-5 items-center justify-center rounded-full text-sky-500 transition hover:bg-sky-100 hover:text-sky-700">
+                  <lucide-icon [img]="xIcon" [size]="12"></lucide-icon>
+                </button>
+              </span>
+            }
+            <div class="relative min-w-[160px] flex-1">
+              <lucide-icon [img]="searchIcon" [size]="17" class="pointer-events-none absolute left-1 top-1/2 -translate-y-1/2 text-slate-400"></lucide-icon>
+              <input
+                type="text"
+                formControlName="task_search"
+                (focus)="openTaskPicker()"
+                (input)="onTaskSearch($any($event.target).value)"
+                [placeholder]="selectedTasks().length ? 'Add module...' : 'Search and select modules'"
+                class="w-full border-none bg-transparent py-1.5 pl-8 pr-2 text-sm font-medium text-slate-700 outline-none placeholder:text-slate-400" />
+            </div>
+          </div>
+          @if (taskPickerOpen()) {
+            <div class="absolute left-0 right-0 top-full z-30 mt-2 max-h-60 overflow-y-auto rounded-xl border border-slate-100 bg-white p-2 shadow-xl shadow-slate-200/70">
+              @for (task of filteredTaskSuggestions(); track task.id) {
+                <button type="button" (click)="selectTask(task)" class="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition hover:bg-slate-50">
+                  <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sky-50 text-[11px] font-black text-sky-600">{{ task.title.charAt(0) }}</span>
+                  <span class="min-w-0 flex-1">
+                    <span class="block truncate text-sm font-bold text-slate-700">{{ task.title }}</span>
+                    <span class="block truncate text-[11px] font-semibold text-slate-400">{{ task.project_name || 'No project' }}</span>
+                  </span>
+                </button>
+              } @empty {
+                <p class="px-3 py-4 text-center text-xs font-semibold text-slate-400">No modules found</p>
+              }
+            </div>
+          }
+        </div>
+      </div>
+      }
+
+      <!-- Activity Multi-Select -->
+      @if (isFilterVisible('activity')) {
+      <div class="space-y-2 sm:col-span-2">
+        <div class="flex items-center justify-between gap-2">
+          <label class="text-[10px] font-black uppercase tracking-widest text-slate-500">Activities</label>
+          <div class="flex items-center gap-2">
+            @if (selectedActivities().length > 0) {
+              <button type="button" (click)="clearSelectedActivities()" class="text-[10px] font-black uppercase tracking-widest text-indigo-600 transition hover:text-indigo-700">Clear</button>
+            }
+            <button type="button" (click)="toggleFilter('activity')" class="text-[10px] text-slate-400 hover:text-rose-500"><lucide-icon [img]="xIcon" [size]="12"></lucide-icon></button>
+          </div>
+        </div>
+        <div class="flex min-h-[44px] w-full flex-wrap items-center gap-2 rounded-xl bg-slate-50 px-3 py-2 transition-all focus-within:ring-2 focus-within:ring-indigo-500">
+          @for (activity of selectedActivities(); track activity) {
+            <span class="inline-flex max-w-full items-center gap-1.5 rounded-lg bg-amber-50 py-1.5 pl-2.5 pr-1.5 text-xs font-bold text-amber-700 ring-1 ring-amber-100">
+              <span class="max-w-[150px] truncate">{{ activity }}</span>
+              <button type="button" (click)="removeActivity(activity)" class="flex h-5 w-5 items-center justify-center rounded-full text-amber-500 transition hover:bg-amber-100 hover:text-amber-700">
+                <lucide-icon [img]="xIcon" [size]="12"></lucide-icon>
+              </button>
+            </span>
+          }
+          <div class="relative min-w-[160px] flex-1">
+            <input
+              type="text"
+              formControlName="activity_input"
+              (keydown)="onActivityKeydown($event)"
+              [placeholder]="selectedActivities().length ? 'Add activity...' : 'Type activity and press Enter'"
+              class="w-full border-none bg-transparent py-1.5 px-2 text-sm font-medium text-slate-700 outline-none placeholder:text-slate-400" />
+          </div>
+          <button
+            type="button"
+            (click)="addActivity()"
+            class="rounded-lg bg-amber-100 px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-amber-700 transition hover:bg-amber-200 active:scale-95">
+            Add
+          </button>
+        </div>
+      </div>
+      }
+
+      <!-- Employees -->
+      @if (!isEmployee() && isFilterVisible('employee')) {
+      <div class="space-y-2 sm:col-span-2 md:col-span-2 lg:col-span-2">
+        <div class="flex items-center justify-between gap-2">
+          <label class="text-[10px] font-black uppercase tracking-widest text-slate-500">Employees</label>
+          <div class="flex items-center gap-2">
+            @if (selectedEmployees().length > 0) {
+              <button type="button" (click)="clearSelectedEmployees()" class="text-[10px] font-black uppercase tracking-widest text-indigo-600 transition hover:text-indigo-700">Clear</button>
+            }
+            <button type="button" (click)="toggleFilter('employee')" class="text-[10px] text-slate-400 hover:text-rose-500"><lucide-icon [img]="xIcon" [size]="12"></lucide-icon></button>
+          </div>
+        </div>
+        <div class="relative employee-autocomplete-container">
+          <div class="flex min-h-[44px] w-full flex-wrap items-center gap-2 rounded-xl bg-slate-50 px-3 py-2 transition-all focus-within:ring-2 focus-within:ring-indigo-500">
+            @for (employee of selectedEmployees(); track employee.id) {
+              <span class="inline-flex max-w-full items-center gap-1.5 rounded-lg bg-indigo-50 py-1.5 pl-2.5 pr-1.5 text-xs font-bold text-indigo-700 ring-1 ring-indigo-100">
+                <span class="max-w-[150px] truncate">{{ employee.employee_name }}</span>
+                <button type="button" (click)="removeEmployee(employee.id)" class="flex h-5 w-5 items-center justify-center rounded-full text-indigo-500 transition hover:bg-indigo-100 hover:text-indigo-700">
+                  <lucide-icon [img]="xIcon" [size]="12"></lucide-icon>
+                </button>
+              </span>
+            }
+
+            <div class="relative min-w-[180px] flex-1">
+              <lucide-icon [img]="searchIcon" [size]="17" class="pointer-events-none absolute left-1 top-1/2 -translate-y-1/2 text-slate-400"></lucide-icon>
+              <input
+                type="text"
+                formControlName="search"
+                (focus)="openEmployeePicker()"
+                (input)="onEmployeeSearch($any($event.target).value)"
+                [placeholder]="selectedEmployees().length ? 'Add employee...' : 'Search and select employees'"
+                class="w-full border-none bg-transparent py-1.5 pl-8 pr-2 text-sm font-medium text-slate-700 outline-none placeholder:text-slate-400" />
+            </div>
+          </div>
+
+          @if (employeePickerOpen()) {
+            <div class="absolute left-0 right-0 top-full z-30 mt-2 max-h-72 overflow-y-auto rounded-xl border border-slate-100 bg-white p-2 shadow-xl shadow-slate-200/70">
+              @if (employeeOptionsLoading()) {
+                <div class="flex items-center gap-2 px-3 py-3 text-xs font-bold text-indigo-600">
+                  <lucide-icon [img]="loaderIcon" [size]="15" class="animate-spin"></lucide-icon> Loading employees
+                </div>
+              } @else {
+                @for (employee of employeeSuggestions(); track employee.id) {
+                  <button type="button" (click)="selectEmployee(employee)" class="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition hover:bg-slate-50">
+                    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-[11px] font-black text-indigo-600">{{ employee.employee_name.charAt(0) || employee.employee_id.charAt(0) }}</span>
+                    <span class="min-w-0 flex-1">
+                      <span class="block truncate text-sm font-bold text-slate-700">{{ employee.employee_name }}</span>
+                      <span class="block truncate text-[11px] font-semibold text-slate-400">{{ employeeMeta(employee) }}</span>
+                    </span>
+                  </button>
+                } @empty {
+                  <p class="px-3 py-4 text-center text-xs font-semibold text-slate-400">No employees found</p>
+                }
+              }
+            </div>
+          }
+        </div>
+      </div>
+      }
+    </div>
+
+    <div class="h-px bg-slate-100 w-full my-4"></div>
+
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <div class="relative add-filter-container">
+        <button
+          type="button"
+          (click)="toggleAddFilterMenu()"
+          class="h-[44px] rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 shadow-sm transition-all hover:bg-slate-50 active:scale-95">
+          + Filter
+        </button>
+        @if (addFilterOpen()) {
+          <div class="absolute left-0 top-full z-30 mt-2 w-48 rounded-xl border border-slate-100 bg-white p-2 shadow-xl shadow-slate-200/70">
+            <button type="button" (click)="toggleFilter('department')" class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm font-semibold transition hover:bg-slate-50">
+              <span>Department</span>
+              @if (isFilterVisible('department')) { <lucide-icon [img]="attendanceIcon" [size]="14" class="text-indigo-600"></lucide-icon> }
+            </button>
+            <button type="button" (click)="toggleFilter('status')" class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm font-semibold transition hover:bg-slate-50">
+              <span>Status</span>
+              @if (isFilterVisible('status')) { <lucide-icon [img]="attendanceIcon" [size]="14" class="text-indigo-600"></lucide-icon> }
+            </button>
+            <button type="button" (click)="toggleFilter('project')" class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm font-semibold transition hover:bg-slate-50">
+              <span>Project</span>
+              @if (isFilterVisible('project')) { <lucide-icon [img]="attendanceIcon" [size]="14" class="text-indigo-600"></lucide-icon> }
+            </button>
+            <button type="button" (click)="toggleFilter('task')" class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm font-semibold transition hover:bg-slate-50">
+              <span>Module / Task</span>
+              @if (isFilterVisible('task')) { <lucide-icon [img]="attendanceIcon" [size]="14" class="text-indigo-600"></lucide-icon> }
+            </button>
+            <button type="button" (click)="toggleFilter('activity')" class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm font-semibold transition hover:bg-slate-50">
+              <span>Activity</span>
+              @if (isFilterVisible('activity')) { <lucide-icon [img]="attendanceIcon" [size]="14" class="text-indigo-600"></lucide-icon> }
+            </button>
+            @if (!isEmployee()) {
+            <button type="button" (click)="toggleFilter('employee')" class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm font-semibold transition hover:bg-slate-50">
+              <span>Employee</span>
+              @if (isFilterVisible('employee')) { <lucide-icon [img]="attendanceIcon" [size]="14" class="text-indigo-600"></lucide-icon> }
+            </button>
+            }
+          </div>
+        }
+      </div>
+      <div class="flex items-center gap-3">
+        <button
+          type="button"
+          (click)="clearFilters()"
+          class="h-[44px] rounded-xl bg-slate-100 px-4 py-2.5 text-sm font-bold text-slate-600 transition hover:bg-slate-200">
+          Clear
+        </button>
+        <button
+          type="button"
+          (click)="applyFilters()"
+          class="flex h-[44px] items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white shadow-md transition-all hover:bg-indigo-700 active:scale-95">
+          <lucide-icon [img]="filterIcon" [size]="17"></lucide-icon>
+          Filter
+        </button>
+      </div>
+    </div>
+  </form>
+</section>
+
+<!-- Stats Cards -->
+<section class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 md:gap-6">
+  @for (stat of stats(); track stat.label) {
+    <div class="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm transition-shadow hover:shadow-md">
+      <p class="mb-4 text-[10px] font-black uppercase tracking-widest text-slate-400">{{ stat.label }}</p>
+      <div class="flex items-end justify-between gap-3">
+        <span class="text-3xl font-extrabold leading-none text-slate-900">{{ stat.value }}</span>
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-400">{{ stat.subtext }}</span>
+      </div>
+    </div>
+  }
+</section>
+
+@if (errorMessage()) {
+  <div class="mt-6 rounded-2xl border border-rose-100 bg-rose-50 px-5 py-4 text-sm font-semibold text-rose-700">
+    {{ errorMessage() }}
+  </div>
+}
+
+<!-- Table & Pagination -->
+<section class="mt-6 overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
+  <div class="flex flex-col gap-2 border-b border-slate-50 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+    <p class="text-xs font-bold uppercase tracking-wider text-slate-400">
+      Showing <span class="text-slate-900">{{ showingFrom() }} to {{ showingTo() }}</span> of
+      <span class="text-slate-900">{{ totalEntries() }}</span> entries
+    </p>
+    @if (loading()) {
+      <span class="inline-flex items-center gap-2 rounded-full bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-600">
+        <lucide-icon [img]="loaderIcon" [size]="15" class="animate-spin"></lucide-icon>
+        Loading
+      </span>
+    }
+  </div>
+
+  <div class="overflow-x-auto">
+    <table class="w-full border-collapse text-left">
+      <thead class="border-b border-slate-100 bg-slate-50/50">
+        <tr>
+          <th class="px-6 py-5 text-[10px] font-black uppercase tracking-widest text-slate-400">Employee</th>
+          <th class="px-6 py-5 text-[10px] font-black uppercase tracking-widest text-slate-400">Date</th>
+          <th class="px-6 py-5 text-[10px] font-black uppercase tracking-widest text-slate-400">Project</th>
+          <th class="px-6 py-5 text-[10px] font-black uppercase tracking-widest text-slate-400">Module</th>
+          <th class="px-6 py-5 text-[10px] font-black uppercase tracking-widest text-slate-400">Activity</th>
+          <th class="px-6 py-5 text-[10px] font-black uppercase tracking-widest text-slate-400">Status</th>
+          <th class="px-6 py-5 text-right text-[10px] font-black uppercase tracking-widest text-slate-400">Hours</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-50">
+        @for (row of timesheetRows(); track row.id) {
+          <tr class="group transition-colors hover:bg-slate-50">
+            <td class="px-6 py-4">
+              <p class="text-sm font-bold text-slate-800">{{ employeeLabel(row) }}</p>
+              <p class="mt-0.5 text-xs font-medium text-slate-400">{{ row.department || 'General' }}{{ row.designation ? ' - ' + row.designation : '' }}</p>
+            </td>
+            <td class="px-6 py-4 text-sm font-medium text-slate-700">{{ formatDate(row.date) }}</td>
+            <td class="px-6 py-4 text-sm font-medium text-slate-600">{{ row.project_name || 'General Operations' }}</td>
+            <td class="px-6 py-4 text-sm font-medium text-slate-600">{{ row.task_name || 'General Operations' }}</td>
+            <td class="px-6 py-4 text-sm font-medium text-slate-500">{{ row.activity || '--' }}</td>
+            <td class="px-6 py-4">
+              <span [class]="'rounded-lg px-3 py-1 text-[10px] font-black uppercase tracking-widest ' + timesheetStatusClass(row.status)">
+                {{ row.status }}
+              </span>
+            </td>
+            <td class="px-6 py-4 text-right text-sm font-black whitespace-nowrap text-slate-900">{{ row.hours | number:'1.1-1' }}</td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="7" class="px-6 py-14 text-center">
+              <p class="text-base font-bold text-slate-700">No timesheet records found.</p>
+              <p class="mt-1 text-sm text-slate-400">Adjust the filters or refresh the report.</p>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <div class="flex flex-col items-center justify-between gap-4 border-t border-slate-50 bg-white px-6 py-6 sm:flex-row">
+    <p class="text-xs font-bold uppercase tracking-wider text-slate-400">
+      Page <span class="text-slate-900">{{ currentPage() }}</span> of <span class="text-slate-900">{{ totalPages() }}</span>
+    </p>
+
+    <div class="flex items-center gap-1.5">
+      <button
+        type="button"
+        (click)="previousPage()"
+        [disabled]="currentPage() === 1 || loading()"
+        class="rounded-lg px-3 py-2 text-xs font-bold text-slate-500 transition-all hover:bg-indigo-50 hover:text-indigo-600 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40">
+        Prev
+      </button>
+
+      @for (item of pageItems(); track $index) {
+        @if (item === '...') {
+          <span class="px-1 font-bold text-slate-300">...</span>
+        } @else {
+          <button
+            type="button"
+            (click)="goToPage($any(item))"
+            [disabled]="loading()"
+            [class]="item === currentPage()
+              ? 'flex h-9 min-w-9 items-center justify-center rounded-xl bg-indigo-600 px-3 text-xs font-black text-white shadow-lg shadow-indigo-200'
+              : 'flex h-9 min-w-9 items-center justify-center rounded-xl px-3 text-xs font-bold text-slate-500 transition-all hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50'">
+            {{ item }}
+          </button>
+        }
+      }
+
+      <button
+        type="button"
+        (click)="nextPage()"
+        [disabled]="currentPage() === totalPages() || loading()"
+        class="rounded-lg px-3 py-2 text-xs font-bold text-slate-500 transition-all hover:bg-indigo-50 hover:text-indigo-600 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40">
+        Next
+      </button>
+    </div>
+  </div>
+</section>

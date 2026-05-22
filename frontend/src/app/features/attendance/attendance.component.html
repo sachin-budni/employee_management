@@ -1,0 +1,196 @@
+<div class="min-h-screen bg-slate-50 p-4 md:p-8 text-slate-800">
+  <div class="mx-auto max-w-7xl">
+    <header class="flex flex-col justify-between gap-4 md:flex-row md:items-center">
+      <div class="pb-6">
+        <h1 class="text-3xl font-bold tracking-tight text-slate-900">Attendance Management</h1>
+        <p class="mt-1 text-sm text-slate-500 md:text-base">View and manage employee attendance records</p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        @if (canManageSettings()) {
+        <button type="button" (click)="openSettingsModal()"
+          class="group flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 shadow-sm transition-all hover:bg-slate-50 active:scale-95">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3" />
+            <path
+              d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+          Office Timings
+        </button>
+        }
+        @if (canBatchUpdate()) {
+        <button type="button" (click)="showBatchUpdate.set(!showBatchUpdate())"
+          class="flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-md transition-all hover:bg-indigo-700 active:scale-95">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+            <circle cx="19" cy="11" r="3" />
+          </svg>
+          Mark Attendance
+        </button>
+        }
+      </div>
+    </header>
+
+    @if (officeSettings()) {
+    <div class="flex items-center gap-6 rounded-2xl border border-indigo-100 bg-indigo-50/50 px-6 py-3">
+      <div class="flex items-center gap-2">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4f46e5"
+          stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10" />
+          <polyline points="12 6 12 12 16 14" />
+        </svg>
+        <span class="text-xs font-bold text-indigo-700 uppercase tracking-wider">Office Timings</span>
+      </div>
+      <div class="flex items-center gap-4 text-sm">
+        <span class="font-semibold text-slate-700">Check-in: <span class="text-indigo-600">{{
+            officeSettings()!.check_in_time }}</span></span>
+        <span class="text-slate-300">|</span>
+        <span class="font-semibold text-slate-700">Check-out: <span class="text-indigo-600">{{
+            officeSettings()!.check_out_time }}</span></span>
+        <span class="text-slate-300">|</span>
+        <span class="font-semibold text-slate-700">Grace Period: <span class="text-indigo-600">{{
+            officeSettings()!.late_threshold_minutes }} min</span></span>
+      </div>
+    </div>
+    }
+
+    @if (showSettingsModal()) {
+    <div class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto py-10">
+      <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" (click)="showSettingsModal.set(false)"></div>
+      <div class="relative w-full max-w-md mx-4 rounded-2xl bg-white p-6 shadow-2xl">
+        <div class="flex items-center justify-between mb-6">
+          <h2 class="text-lg font-semibold text-gray-800">Office Timing Settings</h2>
+          <button type="button" (click)="showSettingsModal.set(false)"
+            class="flex h-9 w-9 items-center justify-center rounded-full bg-gray-100 text-gray-500 transition hover:bg-gray-200">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </div>
+        <form [formGroup]="settingsForm" (ngSubmit)="saveSettings()" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5">Check-in Time</label>
+            <input type="time" formControlName="check_in_time"
+              class="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5">Check-out Time</label>
+            <input type="time" formControlName="check_out_time"
+              class="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5">Late Threshold
+              (minutes)</label>
+            <input type="number" formControlName="late_threshold_minutes" min="0" max="120"
+              class="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+            <p class="text-xs text-gray-400 mt-1">Employees checking in after check-in time + this grace period will be
+              marked as Late</p>
+          </div>
+          <div class="flex justify-end gap-3 pt-2">
+            <button type="button" (click)="showSettingsModal.set(false)"
+              class="px-6 py-2.5 bg-gray-100 text-gray-700 rounded-xl text-sm font-medium hover:bg-gray-200 transition-colors">
+              Cancel
+            </button>
+            <button type="submit" [disabled]="settingsForm.invalid || savingSettings()"
+              class="px-6 py-2.5 bg-indigo-600 text-white rounded-xl text-sm font-medium hover:bg-indigo-700 disabled:opacity-50 transition-colors">
+              {{ savingSettings() ? 'Saving...' : 'Save Settings' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+    }
+
+    @if (showBatchUpdate() && canBatchUpdate()) {
+    <section class="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
+      <div class="mb-6 flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+        <div>
+          <h2 class="text-xl font-bold text-slate-900">Mark Attendance</h2>
+          <p class="text-sm text-slate-500">Enter employee ID to check people in or out.</p>
+        </div>
+        <button type="button" (click)="showBatchUpdate.set(false)"
+          class="self-start rounded-xl bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-200">
+          Close
+        </button>
+      </div>
+
+      <form [formGroup]="attendanceForm" class="grid grid-cols-1 gap-4 md:grid-cols-[1.1fr_1.7fr_auto] md:items-end">
+        <div>
+          <label class="mb-2 block text-[10px] font-black uppercase tracking-widest text-slate-500">Employee ID</label>
+          <input type="text" formControlName="employee_id" placeholder="e.g. EMP001"
+            class="w-full rounded-xl border-none bg-slate-50 px-4 py-3 text-sm font-medium outline-none transition-all focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div>
+          <label class="mb-2 block text-[10px] font-black uppercase tracking-widest text-slate-500">Notes</label>
+          <input type="text" formControlName="notes" placeholder="Optional note for this attendance update"
+            class="w-full rounded-xl border-none bg-slate-50 px-4 py-3 text-sm font-medium outline-none transition-all focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div class="flex flex-wrap gap-3">
+          <button type="button" (click)="submitAttendanceUpdate('checkIn')"
+            [disabled]="attendanceForm.get('employee_id')?.invalid"
+            class="rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50">
+            Check In
+          </button>
+          <button type="button" (click)="submitAttendanceUpdate('checkOut')"
+            [disabled]="attendanceForm.get('employee_id')?.invalid"
+            class="rounded-xl bg-rose-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50">
+            Check Out
+          </button>
+        </div>
+      </form>
+    </section>
+    }
+
+    <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 md:gap-6 mt-6">
+      @for (stat of dailyStats(); track stat.label) {
+      <div class="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm transition-shadow hover:shadow-md">
+        <p class="mb-4 text-[10px] font-black uppercase tracking-widest text-slate-400">{{ stat.label }}</p>
+        <div class="flex items-end justify-between">
+          <span class="text-3xl font-extrabold leading-none text-slate-900">{{ stat.value }}</span>
+          @if (stat.subtext) {
+          <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">{{ stat.subtext }}</span>
+          }
+        </div>
+      </div>
+      }
+    </section>
+
+    <div class="mt-10 flex items-center gap-3">
+      <div class="h-1.5 w-1.5 rounded-full bg-indigo-600"></div>
+      <h2 class="text-xs font-bold uppercase tracking-widest text-slate-500">Monthly Performance Summary</h2>
+      <div class="h-px flex-1 bg-slate-100"></div>
+    </div>
+
+    <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5 md:gap-6 mt-6">
+      @for (stat of performanceStats(); track stat.label) {
+      <div class="rounded-2xl border p-6 shadow-sm transition-shadow hover:shadow-md"
+        [class]="stat.label === 'LEAKAGE HOURS' ? 'bg-amber-50 border-amber-100' : 'bg-white border-slate-100'">
+        <p class="mb-4 text-[10px] font-black uppercase tracking-widest text-slate-400">{{ stat.label }}</p>
+        <div class="flex items-end justify-between">
+          <div class="flex flex-wrap justify-between items-center gap-2">
+            <span class=" text-xl font-extrabold whitespace-nowrap leading-none text-slate-900">{{ stat.value }}</span>
+            @if (stat.subtext) {
+            <span class="text-sm font-medium text-slate-400">{{ stat.subtext }}</span>
+            }
+          </div>
+        </div>
+      </div>
+      }
+    </section>
+
+    <div class="mt-8">
+      <app-data-table title="Employee Directory"
+        description="Select an employee to view their detailed attendance history" [columns]="columns"
+        [data]="employees()" [actions]="tableActions" (actionClick)="onTableAction($event)"
+        (searchChange)="onSearchChange($event)"></app-data-table>
+    </div>
+  </div>
+</div>

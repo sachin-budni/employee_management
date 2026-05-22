@@ -1,0 +1,218 @@
+<div class="space-y-6">
+  <!-- <div>
+    <h1 class="text-[2.25rem] font-extrabold tracking-tight text-[#233a63]">Timesheet</h1>
+    <p class="mt-1 text-sm font-medium text-[#6c7f9c]">Track your time and Modules</p>
+  </div> -->
+
+  <section
+    class="overflow-hidden mt-6 rounded-[2rem] border border-white/80 bg-[linear-gradient(180deg,#ffffff_0%,#fbf7ff_100%)] p-4 shadow-[0_24px_70px_rgba(118,92,212,0.12)] sm:p-6">
+    <div class="flex flex-col gap-6">
+      <div class="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
+        <div class="space-y-3">
+          <div class="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm font-medium text-[#5871a0]">
+            <span>Employee #: <span class="font-semibold text-[#35537f]">{{ employeeId() }}</span></span>
+            <span>Name: <span class="font-semibold text-[#35537f]">{{ employeeName() }}</span></span>
+          </div>
+
+          <div>
+            <!-- <h2 class="text-[2rem] font-extrabold tracking-tight text-[#213963]">Timesheet</h2> -->
+            <div class="flex items-center gap-3 mt-1">
+              <p class="text-sm font-medium text-[#6f80a2]">{{ weekLabel() }}</p>
+              <div class="flex items-center gap-1.5 rounded-full bg-[#f4f7fb] px-2.5 py-0.5 border border-[#e2e8f0]">
+                <lucide-icon [img]="calendarIcon" [size]="12" class="text-[#64748b]"></lucide-icon>
+                <span class="text-[10px] font-bold text-[#475569] uppercase tracking-wider">This Month: <span
+                    class="text-[#2563eb]">{{ monthTotalHours() }}</span> hrs / <span class="text-[#2563eb]">{{
+                    monthTimesheetCount() }}</span> sheets</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 xl:justify-end">
+          <div
+            class="rounded-full bg-[#d8f2ff] px-4 py-2 text-sm font-extrabold text-[#2563eb] shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]">
+            {{ progressLabel() }}
+          </div>
+
+          <button type="button" (click)="changeWeek(-1)"
+            class="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#50698e] ring-1 ring-[#d9e3f0] transition hover:bg-[#f8fbff]">
+            <lucide-icon [img]="previousIcon" [size]="18"></lucide-icon>
+          </button>
+
+          <button type="button" (click)="goToCurrentWeek()" class="rounded-full px-5 py-2 text-sm font-bold transition"
+            [class]="isCurrentWeek()
+              ? 'bg-[#f3d1ff] text-[#8b3ff4] shadow-[0_12px_24px_rgba(225,182,255,0.35)]'
+              : 'bg-white text-[#5a7090] ring-1 ring-[#d9e3f0] hover:bg-[#faf6ff]'">
+            Current Week
+          </button>
+
+          <button type="button" (click)="changeWeek(1)"
+            class="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#50698e] ring-1 ring-[#d9e3f0] transition hover:bg-[#f8fbff]">
+            <lucide-icon [img]="nextIcon" [size]="18"></lucide-icon>
+          </button>
+        </div>
+      </div>
+
+      @if (loading()) {
+      <div class="space-y-4">
+        <div class="h-16 animate-pulse rounded-2xl bg-[#edf2f8]"></div>
+        @for (_ of [1, 2, 3, 4, 5]; track $index) {
+        <div class="h-14 animate-pulse rounded-2xl bg-[#f4f7fb]"></div>
+        }
+      </div>
+      } @else {
+      <div
+        class="overflow-hidden rounded-[0.5rem] border border-[#bfd0e5] bg-white/95 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]">
+        <div class="overflow-x-auto">
+          <table class="min-w-[1120px] w-full border-collapse text-sm">
+            <thead>
+              <tr class="bg-[#f8fbff]">
+                <th
+                  class="min-w-[132px] border-b border-r border-[#bfd0e5] px-4 py-4 text-left text-[15px] font-semibold text-[#26456e]">
+                  Project Name</th>
+                <th
+                  class="min-w-[132px] border-b border-r border-[#bfd0e5] px-4 py-4 text-left text-[15px] font-semibold text-[#26456e]">
+                  Module Name</th>
+                <th
+                  class="min-w-[122px] border-b border-r border-[#bfd0e5] px-4 py-4 text-left text-[15px] font-semibold text-[#26456e]">
+                  Activity</th>
+
+                @for (day of weekDays(); track day.iso) {
+                <th class=" border-b border-r border-[#bfd0e5] text-center"
+                  [class]="day.isHoliday ? 'bg-[#fff0f0] px-3 py-3' : (day.isWeekend ? 'bg-[#eef3fb] px-3 py-3' : 'bg-[#f8fbff]')"
+                  [title]="day.isHoliday ? day.holidayName : ''">
+                  <div class="text-[14px] font-semibold" [class]="day.isHoliday ? 'text-[#cc3953]' : 'text-[#3b5884]'">
+                    {{ day.dayName }}
+                  </div>
+                  <div class="mt-0.5 text-[15px] font-bold"
+                    [class]="day.isHoliday ? 'text-[#a3223b]' : 'text-[#273f68]'">
+                    {{ day.dateNumber }}
+                  </div>
+                  @if (day.isHoliday) {
+                  <div
+                    class="mt-1 text-[9px] font-bold uppercase text-[#e14b67] tracking-wider truncate max-w-[60px] mx-auto">
+                    {{ day.holidayName }}</div>
+                  }
+                </th>
+                }
+
+                <th
+                  class="border-b border-r border-[#bfd0e5] bg-[#effcf7] px-3 py-3 text-center text-[15px] font-semibold text-[#27596b]">
+                  Total</th>
+                <th class="border-b border-[#bfd0e5] px-3 py-4 text-center text-[15px] font-semibold text-[#26456e]">
+                  Action</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              @for (row of draftRows(); track row.id) {
+              <tr class="bg-white/90">
+                <td class="border-b border-r border-[#bfd0e5] p-2.5">
+                  <select class="grid-select" [ngModel]="row.projectId" [disabled]="hasApprovedDays(row)"
+                    (ngModelChange)="onProjectChange(row.id, $event)">
+                    <option [ngValue]="null">Select project</option>
+                    @for (project of projectOptionsForRow(row); track project.id) {
+                    <option [ngValue]="project.id">{{ project.name }}</option>
+                    }
+                  </select>
+                </td>
+
+                <td class="border-b border-r border-[#bfd0e5] p-2.5">
+                  <select class="grid-select" [ngModel]="row.taskId" [disabled]="hasApprovedDays(row)"
+                    (ngModelChange)="onTaskChange(row.id, $event)">
+                    <option [ngValue]="null">Select Module</option>
+                    @for (task of taskOptionsForRow(row); track task.id) {
+                    <option [ngValue]="task.id">{{ task.title }}</option>
+                    }
+                  </select>
+                </td>
+
+                <td class="border-b border-r border-[#bfd0e5] p-2.5">
+                  <select class="grid-select" [ngModel]="row.activity" [disabled]="hasApprovedDays(row)"
+                    (ngModelChange)="onActivityChange(row.id, $event)">
+                    @for (activity of availableActivityOptions(row); track activity) {
+                    <option [value]="activity">{{ activity }}</option>
+                    }
+                  </select>
+                </td>
+
+                @for (day of weekDays(); track day.iso) {
+                <td class="border-b border-r border-[#bfd0e5] p-2"
+                  [class]="isDayApproved(row, day.iso) ? 'bg-[#e7f7ee]' : (isDayRejected(row, day.iso) ? 'bg-[#fde9e6]' : (day.isHoliday ? 'bg-[#fff5f5]' : (day.isWeekend ? 'bg-[#f4f7fb]' : 'bg-white')))">
+                  @if (day.isWeekend) {
+                  <div class="hours-disabled">-</div>
+                  } @else {
+                  <input type="number" min="0" [attr.max]="remainingDailyCapacity(day.iso, row.id)" step="0.5"
+                    [disabled]="isDayApproved(row, day.iso)" placeholder="-" class="hours-input"
+                    [ngModel]="row.dayHours[day.iso]" (ngModelChange)="onHoursChange(row.id, day.iso, $event)" />
+                  }
+                </td>
+                }
+
+                <td class="border-b border-r border-[#bfd0e5] bg-[#effcf7] px-3 py-4 text-center">
+                  <div class="text-[15px] font-extrabold text-[#214d62]">{{ formatHours(draftTotal(row)) }}</div>
+                </td>
+                <td class="border-b border-[#bfd0e5] px-3 py-4 text-center">
+                  <button type="button" (click)="removeDraftRow(row.id)" class="row-action-button"
+                    [disabled]="hasApprovedDays(row)" aria-label="Remove row" title="Remove row">
+                    <lucide-icon [img]="removeRowIcon" [size]="16"></lucide-icon>
+                  </button>
+                </td>
+              </tr>
+              }
+
+              <tr class="bg-[#f6f9fd]">
+                <td class="border-r border-[#bfd0e5] px-4 py-4 text-left text-[15px] font-semibold text-[#29456d]">Daily
+                  Total</td>
+                <td class="border-r border-[#bfd0e5]"></td>
+                <td class="border-r border-[#bfd0e5]"></td>
+
+                @for (day of weekDays(); track day.iso) {
+                <td class="border-r border-[#bfd0e5] px-3 py-4 text-center text-[15px] font-semibold text-[#29456d]"
+                  [class]="day.isHoliday ? 'bg-[#fff0f0]' : (day.isWeekend ? 'bg-[#eef3fb]' : 'bg-[#f6f9fd]')">
+                  {{ dayTotals()[day.iso] > 0 ? formatHours(dayTotals()[day.iso]) : '-' }}
+                </td>
+                }
+
+                <td
+                  class="border-r border-[#bfd0e5] bg-[#c7f3e8] px-3 py-4 text-center text-[15px] font-extrabold text-[#0e5f66]">
+                  {{ formatHours(weekTotal()) }}
+                </td>
+                <td class="px-3 py-4 text-center text-[15px] font-semibold text-[#9aa9bc]">-</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <button type="button" (click)="addDraftRow()"
+            class="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm font-bold text-[#37507f] shadow-[0_10px_24px_rgba(132,150,185,0.18)] ring-1 ring-[#dbe5f1] transition hover:bg-[#f7faff]">
+            <lucide-icon [img]="addRowIcon" [size]="16"></lucide-icon>
+            Add Row
+          </button>
+        </div>
+
+        <div class="flex flex-col gap-3 sm:flex-row sm:justify-end">
+          <button type="button" (click)="saveWeekTimesheet()" [disabled]="saving() || !canSaveWeek()"
+            class="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#e9b8ff] px-6 py-3.5 text-sm font-extrabold text-[#7a17ff] shadow-[0_14px_28px_rgba(233,184,255,0.45)] transition hover:bg-[#e2a8ff] disabled:cursor-not-allowed disabled:opacity-55">
+            @if (saving()) {
+            <lucide-icon [img]="loaderIcon" [size]="18" class="animate-spin"></lucide-icon>
+            } @else {
+            <lucide-icon [img]="saveIcon" [size]="18"></lucide-icon>
+            }
+            Save
+          </button>
+
+          <!-- <button type="button" (click)="downloadAsExcel()"
+            class="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#ffe5ff] px-6 py-3.5 text-sm font-extrabold text-[#8b1fff] shadow-[0_14px_28px_rgba(255,208,255,0.4)] transition hover:bg-[#ffd8ff]">
+            <lucide-icon [img]="exportIcon" [size]="18"></lucide-icon>
+            Download as Excel
+          </button> -->
+        </div>
+      </div>
+      }
+    </div>
+  </section>
+</div>

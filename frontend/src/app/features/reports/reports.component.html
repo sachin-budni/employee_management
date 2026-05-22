@@ -1,0 +1,65 @@
+<div class="min-h-screen bg-slate-50 p-4 text-slate-800 md:p-8">
+  <div class="mx-auto max-w-7xl">
+    <header class="flex flex-col justify-between gap-4 md:flex-row md:items-center">
+      <div class="pb-6">
+        <h1 class="text-3xl font-bold tracking-tight text-slate-900">Reports</h1>
+        <p class="mt-1 text-sm text-slate-500 md:text-base">Attendance and timesheet records for the selected period</p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          (click)="refresh()"
+          [disabled]="loading()"
+          class="group flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 shadow-sm transition-all hover:bg-slate-50 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60">
+          <lucide-icon [img]="refreshIcon" [size]="18" [class.animate-spin]="loading()"></lucide-icon>
+          Refresh
+        </button>
+        <button
+          type="button"
+          (click)="exportReport()"
+          [disabled]="exporting() || loading() || totalEntries() === 0"
+          class="flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-md transition-all hover:bg-indigo-700 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60">
+          @if (exporting()) {
+            <lucide-icon [img]="loaderIcon" [size]="18" class="animate-spin"></lucide-icon>
+          } @else {
+            <lucide-icon [img]="downloadIcon" [size]="18"></lucide-icon>
+          }
+          Export Excel
+        </button>
+      </div>
+    </header>
+
+    <section class="rounded-2xl border border-slate-100 bg-white p-2 shadow-sm">
+      <div class="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          (click)="setActiveTab('attendance')"
+          class="flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold transition-all"
+          [class]="activeTab() === 'attendance'
+            ? 'bg-indigo-600 text-white shadow-md shadow-indigo-100'
+            : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800'">
+          <lucide-icon [img]="attendanceIcon" [size]="18"></lucide-icon>
+          Attendance
+        </button>
+        <button
+          type="button"
+          (click)="setActiveTab('timesheets')"
+          class="flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold transition-all"
+          [class]="activeTab() === 'timesheets'
+            ? 'bg-indigo-600 text-white shadow-md shadow-indigo-100'
+            : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800'">
+          <lucide-icon [img]="timesheetIcon" [size]="18"></lucide-icon>
+          Timesheets
+        </button>
+      </div>
+    </section>
+
+    <!-- Sub-components Section -->
+    @if (activeTab() === 'attendance') {
+      <app-attendance-report #activeReportComponent></app-attendance-report>
+    } @else {
+      <app-timesheet-report #activeReportComponent></app-timesheet-report>
+    }
+  </div>
+</div>

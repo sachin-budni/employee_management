@@ -1,0 +1,1007 @@
+<div class="space-y-6">
+    <!-- ===== RECEPTION DASHBOARD ===== -->
+    @if (isRole('Reception')) {
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">Reception Dashboard</h1>
+            <p class="text-sm text-gray-500 mt-1">Manage daily attendance check-ins and check-outs</p>
+        </div>
+    </div>
+
+    @if (attendanceService.todayReport(); as today) {
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <app-dashboard-card title="Total Employees" [value]="today.total_employees" [icon]="usersIcon" color="blue" />
+        <app-dashboard-card title="Present Today" [value]="today.present" [icon]="userCheckIcon" color="green" />
+        <app-dashboard-card title="Absent Today" [value]="today.absent" [icon]="xCircleIcon" color="red" />
+        <app-dashboard-card title="Leave Today" [value]="today.on_leave" [icon]="tentTreeIcon" color="red" />
+    </div>
+    }
+
+    <div>
+        <!-- Today's Attendance Log -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-lg font-semibold text-gray-800">Today's Attendance</h2>
+                <div class="relative">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                        class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400">
+                        <circle cx="11" cy="11" r="8" />
+                        <path d="m21 21-4.3-4.3" />
+                    </svg>
+                    <input type="text" [ngModel]="receptionSearch()" (ngModelChange)="receptionSearch.set($event)"
+                        [ngModelOptions]="{standalone: true}" placeholder="Search by name or ID..."
+                        class="w-56 rounded-lg border border-gray-200 bg-gray-50 py-2 pl-9 pr-3 text-xs font-medium outline-none transition focus:ring-2 focus:ring-indigo-500" />
+                </div>
+            </div>
+            <div class="overflow-y-auto max-h-80">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="border-b border-gray-200">
+                            <th
+                                class="text-left py-2.5 px-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                                Emp ID</th>
+                            <th
+                                class="text-left py-2.5 px-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                                Name</th>
+                            <th
+                                class="text-left py-2.5 px-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                                Work Location</th>
+                            <th
+                                class="text-left py-2.5 px-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                                Check In</th>
+                            <th
+                                class="text-left py-2.5 px-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                                Check Out</th>
+                            <th
+                                class="text-left py-2.5 px-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                                Status</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100">
+                        @for (record of filteredTodayAttendance(); track record.id) {
+                        <tr class="hover:bg-gray-50 transition-colors">
+                            <td class="py-2.5 px-3 text-gray-700 font-medium">{{ record.employee_id }}</td>
+                            <td class="py-2.5 px-3 text-gray-700">{{ record.employee_name }}</td>
+                            <td class="py-2.5 px-3 text-gray-500">
+                                <span
+                                    class="rounded-lg px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider bg-violet-50 text-violet-600 ring-1 ring-violet-100">
+                                    {{ record.work_location }}
+                                </span>
+                            </td>
+                            <td class="py-2.5 px-3 text-gray-500">{{ formatTime(record.check_in) }}</td>
+                            <td class="py-2.5 px-3 text-gray-500">{{ formatTime(record.check_out) }}</td>
+                            <td class="py-2.5 px-3">
+                                <span class="px-2 py-0.5 rounded-full text-xs font-medium"
+                                    [class]="getStatusClass(record.status)">{{ record.status }}</span>
+                            </td>
+                        </tr>
+                        } @empty {
+                        <tr>
+                            <td colspan="5" class="py-6 text-center text-gray-400">No records yet</td>
+                        </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Employee Directory Table with Check In/Out -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100">
+        <div class="px-6 py-4 border-b border-gray-100">
+            <h2 class="text-lg font-semibold text-gray-800">Employee Directory</h2>
+            <p class="text-sm text-gray-500 mt-0.5">Click Check In / Check Out to mark attendance</p>
+        </div>
+        <app-data-table [columns]="employeeColumns" [data]="employeeTableData()" [actions]="employeeActions"
+            (actionClick)="onEmployeeAction($event)" searchPlaceholder="Search employees by name, ID, department..." />
+    </div>
+    }
+
+    <!-- ===== HR / ADMIN DASHBOARD ===== -->
+    @if (isRole('HR') || isRole('Admin')) {
+    <div class="space-y-6">
+        <!-- Header -->
+        <div class="flex items-center justify-between">
+            <div>
+                <h1 class="text-3xl font-extrabold text-[#1a1c29] tracking-tight">Operational Insights</h1>
+                <p class="text-sm text-gray-500 mt-2 flex items-center gap-2">
+                    <lucide-icon [img]="calendarDaysIcon" [size]="14"></lucide-icon>
+                    Performance period: {{ currentPeriod() }}
+                </p>
+            </div>
+        </div>
+
+        <!-- HR Operational Stats Cards -->
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-5 mt-4">
+            <div
+                class="bg-white rounded-[1.5rem] p-5 shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-gray-50 flex items-center gap-4">
+                <div class="w-12 h-12 rounded-2xl bg-[#E8F5E9] flex items-center justify-center text-[#4CAF50]">
+                    <lucide-icon [img]="userCheckIcon" [size]="22"></lucide-icon>
+                </div>
+                <div>
+                    <p class="text-[9px] font-bold text-gray-400 uppercase tracking-widest">Attendance</p>
+                    <p class="text-2xl font-extrabold text-[#1a1c29]">{{ attendanceService.todayReport()?.present || 0
+                        }}<span class="text-base font-bold text-gray-300">/{{
+                            attendanceService.todayReport()?.total_employees || 0 }}</span></p>
+                    <p class="text-xs text-gray-500">Present Today</p>
+                </div>
+            </div>
+            <div
+                class="bg-white rounded-[1.5rem] p-5 shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-gray-50 flex items-center gap-4">
+                <div class="w-12 h-12 rounded-2xl bg-[#F4F5FB] flex items-center justify-center text-[#5B5CE6]">
+                    <lucide-icon [img]="clipboardListIcon" [size]="22"></lucide-icon>
+                </div>
+                <div>
+                    <p class="text-[9px] font-bold text-gray-400 uppercase tracking-widest">Ongoing</p>
+                    <p class="text-2xl font-extrabold text-[#1a1c29]">{{ activeTasks() }}</p>
+                    <p class="text-xs text-gray-500">Active Tasks</p>
+                </div>
+            </div>
+            <div
+                class="bg-white rounded-[1.5rem] p-5 shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-gray-50 flex items-center gap-4">
+                <div class="w-12 h-12 rounded-2xl bg-[#E0F2F1] flex items-center justify-center text-[#00897B]">
+                    <lucide-icon [img]="checkCircleIcon" [size]="22"></lucide-icon>
+                </div>
+                <div>
+                    <p class="text-[9px] font-bold text-gray-400 uppercase tracking-widest">Completed</p>
+                    <p class="text-2xl font-extrabold text-[#1a1c29]">{{ allTaskDone() }}</p>
+                    <p class="text-xs text-gray-500">Total Completed</p>
+                </div>
+            </div>
+            <div
+                class="bg-white rounded-[1.5rem] p-5 shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-gray-50 flex items-center gap-4">
+                <div class="w-12 h-12 rounded-2xl bg-indigo-50 flex items-center justify-center">
+                    <lucide-icon [img]="hourglassIcon" [size]="22" color="#5B5CE6"></lucide-icon>
+                </div>
+                <div>
+                    <p class="text-[9px] font-bold text-[#5B5CE6] uppercase tracking-widest">TimeSheet</p>
+                    <p class="text-2xl font-extrabold text-[#1a1c29]">{{ pendingTimesheets() }}</p>
+                    <p class="text-xs text-gray-500">Pending Approvals</p>
+                </div>
+            </div>
+            @if (accessLeaves) {
+            <div
+                class="bg-white rounded-[1.5rem] p-5 shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-gray-50 flex items-center gap-4">
+                <div class="w-12 h-12 rounded-2xl bg-[#F3E8FF] flex items-center justify-center text-[#8B5CF6]">
+                    <lucide-icon [img]="mailIcon" [size]="22"></lucide-icon>
+                </div>
+                <div>
+                    <p class="text-[9px] font-bold text-gray-400 uppercase tracking-widest">Leave</p>
+                    <p class="text-2xl font-extrabold text-[#1a1c29]">{{ pendingLeavesCount() }}</p>
+                    <p class="text-xs text-gray-500">Pending Requests</p>
+                </div>
+            </div>
+            }
+        </div>
+
+        <!-- My Attendance Status Card (HR only) -->
+        @if (isRole('HR') && myAttendanceStatus()) {
+        <div
+            class="bg-white rounded-[1.5rem] p-5 shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-gray-50 flex items-center gap-5">
+            @if (myAttendanceStatus()!.status === 'checked-in') {
+            <div class="w-12 h-12 rounded-2xl bg-[#ECFDF5] flex items-center justify-center text-[#10B981]">
+                <lucide-icon [img]="logInIcon" [size]="22"></lucide-icon>
+            </div>
+            <div class="flex-1">
+                <p class="text-[9px] font-bold text-[#10B981] uppercase tracking-widest">Checked In</p>
+                <p class="text-base font-extrabold text-[#1a1c29]">You are currently checked in @if
+                    (myAttendanceStatus()!.work_location) { at {{ myAttendanceStatus()!.work_location }} }</p>
+                <p class="text-xs text-gray-500">Since {{ formatTime(myAttendanceStatus()!.check_in_time) }}</p>
+            </div>
+            <span
+                class="px-3 py-1 bg-[#ECFDF5] text-[#10B981] rounded-full text-[10px] font-extrabold tracking-wide uppercase">Active</span>
+            } @else if (myAttendanceStatus()!.status === 'checked-out') {
+            <div class="w-12 h-12 rounded-2xl bg-[#FFF7ED] flex items-center justify-center text-[#F59E0B]">
+                <lucide-icon [img]="logOutIcon" [size]="22"></lucide-icon>
+            </div>
+            <div class="flex-1">
+                <p class="text-[9px] font-bold text-[#F59E0B] uppercase tracking-widest">Checked Out</p>
+                <p class="text-base font-extrabold text-[#1a1c29]">Last session completed @if
+                    (myAttendanceStatus()!.work_location) { at {{ myAttendanceStatus()!.work_location }} }</p>
+                <p class="text-xs text-gray-500">In: {{ formatTime(myAttendanceStatus()!.check_in_time) }} &middot; Out:
+                    {{ formatTime(myAttendanceStatus()!.check_out_time) }}</p>
+            </div>
+            <span
+                class="px-3 py-1 bg-[#FFF7ED] text-[#F59E0B] rounded-full text-[10px] font-extrabold tracking-wide uppercase">Can
+                Re-enter</span>
+            } @else {
+            <div class="w-12 h-12 rounded-2xl bg-[#FEF2F2] flex items-center justify-center text-[#EF4444]">
+                <lucide-icon [img]="xCircleIcon" [size]="22"></lucide-icon>
+            </div>
+            <div class="flex-1">
+                <p class="text-[9px] font-bold text-[#EF4444] uppercase tracking-widest">Not Checked In</p>
+                <p class="text-base font-extrabold text-[#1a1c29]">You haven't checked in yet</p>
+                <p class="text-xs text-gray-500">Please check in at the reception</p>
+            </div>
+            <span
+                class="px-3 py-1 bg-[#FEF2F2] text-[#EF4444] rounded-full text-[10px] font-extrabold tracking-wide uppercase">Pending</span>
+            }
+        </div>
+
+        <!-- Today's Location Hours -->
+        @if (myAttendanceStatus()!.location_hours?.length) {
+        <div class="grid grid-cols-3 gap-4">
+            @for (lh of myAttendanceStatus()!.location_hours; track lh.location) {
+            <div
+                class="bg-white rounded-[1.5rem] p-5 shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-gray-50 flex items-center gap-4">
+                <div class="w-12 h-12 rounded-2xl flex items-center justify-center"
+                    [class]="lh.hours > 0 ? 'bg-[#ECFDF5] text-[#10B981]' : 'bg-gray-50 text-gray-300'">
+                    <lucide-icon [img]="lh.location === 'Corporate Office' ? buildingIcon : hospitalIcon"
+                        [size]="22"></lucide-icon>
+                </div>
+                <div class="flex-1">
+                    <p class="text-[9px] font-bold text-gray-400 uppercase tracking-widest">{{ lh.location }}</p>
+                    <p class="text-2xl font-extrabold text-[#1a1c29]">{{ formatDecimalToHHMM(lh.hours) }}</p>
+                </div>
+                <span class="text-[9px] font-bold uppercase tracking-widest"
+                    [class]="lh.hours > 0 ? 'text-[#10B981]' : 'text-gray-300'">Today</span>
+            </div>
+            }
+        </div>
+        }
+        }
+
+        <!-- Main Charts Row -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Timesheet Overview Card -->
+            <div class="bg-white rounded-[2rem] p-8 shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-gray-50">
+                <div class="flex items-start justify-between mb-2">
+                    <div>
+                        <h2 class="text-lg font-bold text-[#1a1c29]">Timesheet Overview</h2>
+                        <p class="text-xs text-gray-400 mt-0.5">{{ hrTsTotalHours() | number:'1.1-1' }} total hours
+                            logged</p>
+                    </div>
+                    <div class="w-9 h-9 rounded-xl bg-[#F4F5FB] flex items-center justify-center text-[#5B5CE6]">
+                        <lucide-icon [img]="timerIcon" [size]="18" strokeWidth="2.5"></lucide-icon>
+                    </div>
+                </div>
+                <div class="flex justify-center my-8">
+                    <div class="relative w-52 h-52">
+                        <svg class="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+                            <circle cx="50" cy="50" r="38" stroke="#F4F5FB" stroke-width="10" fill="none"></circle>
+                            <circle cx="50" cy="50" r="38" stroke="#10B981" stroke-width="10" fill="none"
+                                stroke-linecap="round" stroke-dasharray="238.76"
+                                [attr.stroke-dashoffset]="hrTsDashOffset()"></circle>
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center">
+                            <span class="text-4xl font-extrabold text-[#1a1c29]">{{ hrTsApprovalRate() }}%</span>
+                            <span
+                                class="text-[9px] font-bold text-gray-400 uppercase tracking-widest mt-1">Approved</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex justify-center gap-8 text-center">
+                    <div>
+                        <div class="flex items-center justify-center gap-1.5 mb-1">
+                            <div class="w-2.5 h-2.5 rounded-full bg-[#10B981]"></div>
+                            <span class="text-xs font-semibold text-gray-500">Approved</span>
+                        </div>
+                        <span class="text-xl font-extrabold text-[#1a1c29]">{{ hrTsApproved() }}</span>
+                    </div>
+                    <div>
+                        <div class="flex items-center justify-center gap-1.5 mb-1">
+                            <div class="w-2.5 h-2.5 rounded-full bg-[#a5a7f5]"></div>
+                            <span class="text-xs font-semibold text-gray-500">Pending</span>
+                        </div>
+                        <span class="text-xl font-extrabold text-[#1a1c29]">{{ hrTsPending() }}</span>
+                    </div>
+                    <div>
+                        <div class="flex items-center justify-center gap-1.5 mb-1">
+                            <div class="w-2.5 h-2.5 rounded-full bg-[#ef4444]"></div>
+                            <span class="text-xs font-semibold text-gray-500">Rejected</span>
+                        </div>
+                        <span class="text-xl font-extrabold text-[#1a1c29]">{{ hrTsRejected() }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Attendance Trend Card -->
+            <div class="bg-white rounded-[2rem] p-8 shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-gray-50">
+                <div class="flex items-start justify-between mb-4">
+                    <div>
+                        <h2 class="text-lg font-bold text-[#1a1c29]">Attendance Trend</h2>
+                        <p class="text-xs text-gray-400 mt-0.5">Worker participation (Last 30 Days)</p>
+                    </div>
+                    <div class="flex items-center gap-4 text-xs font-semibold">
+                        <span class="flex items-center gap-1.5"><span
+                                class="w-4 h-[3px] bg-[#5B5CE6] rounded-full inline-block"></span> Present</span>
+                        <span class="flex items-center gap-1.5"><span
+                                class="w-4 h-[3px] bg-[#ef4444] rounded-full inline-block opacity-60"></span>
+                            Absent</span>
+                    </div>
+                </div>
+                <div class="h-52">
+                    @if (trendLabels().length > 0) {
+                    <canvas baseChart [data]="inlineChartData" [options]="inlineChartOptions" type="line"></canvas>
+                    }
+                </div>
+                <div class="grid grid-cols-2 gap-4 mt-6">
+                    <div class="bg-[#F8F9FC] rounded-2xl p-4 flex items-center justify-between">
+                        <div>
+                            <p class="text-[9px] font-bold text-gray-400 uppercase tracking-widest">Avg. Present</p>
+                            <p class="text-2xl font-extrabold text-[#5B5CE6] mt-1">{{ avgPresentRate() }}%</p>
+                        </div>
+                        <lucide-icon [img]="trendUpIcon" [size]="22" class="text-[#5B5CE6]"></lucide-icon>
+                    </div>
+                    <div class="bg-[#F8F9FC] rounded-2xl p-4 flex items-center justify-between">
+                        <div>
+                            <p class="text-[9px] font-bold text-gray-400 uppercase tracking-widest">Avg. Absent</p>
+                            <p class="text-2xl font-extrabold text-[#ef4444] mt-1">{{ avgAbsentRate() }}%</p>
+                        </div>
+                        <lucide-icon [img]="trendDownIcon" [size]="22" class="text-[#ef4444]"></lucide-icon>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Stats Row -->
+        <!-- <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="bg-[#ECFDF5] rounded-[2rem] p-6 shadow-[0_4px_20px_rgb(0,0,0,0.03)]">
+              <div class="flex items-center gap-2 mb-4">
+                <div class="w-8 h-8 rounded-full bg-[#10B981] flex items-center justify-center text-white">
+                  <lucide-icon [img]="timerIcon" [size]="16"></lucide-icon>
+                </div>
+                <h3 class="text-sm font-bold text-[#1a1c29]">Top Contributor</h3>
+              </div>
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-gray-300 flex items-center justify-center text-white text-sm font-bold">
+                  {{ hrTopPerformerInitials() }}
+                </div>
+                <div>
+                  <p class="text-sm font-bold text-[#1a1c29]">{{ hrTopPerformer().name }}</p>
+                  <p class="text-xs text-gray-500">{{ hrTopPerformer().hours | number:'1.1-1' }} approved hours</p>
+                </div>
+              </div>
+            </div>
+            <div class="bg-white rounded-[2rem] p-6 shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-gray-50">
+              <div class="flex items-center gap-2 mb-4">
+                <div class="w-8 h-8 rounded-full bg-[#F4F5FB] flex items-center justify-center text-[#5B5CE6]">
+                  <lucide-icon [img]="calendarDaysIcon" [size]="16"></lucide-icon>
+                </div>
+                <h3 class="text-sm font-bold text-[#1a1c29]">Leave Approval Rate</h3>
+              </div>
+              <p class="text-3xl font-extrabold text-[#1a1c29]">{{ leaveApprovalRate() }}<span class="text-base font-bold text-gray-400">%</span>
+                <span class="text-xs font-bold text-gray-400 uppercase tracking-wider ml-2">Org Avg</span>
+              </p>
+              <p class="text-xs text-gray-400 mt-2">{{ leaveApprovalHighlight() }}</p>
+            </div>
+            <div class="bg-[#F4F5FB] rounded-[2rem] p-6 shadow-[0_4px_20px_rgb(0,0,0,0.03)]">
+              <div class="flex items-center gap-2 mb-4">
+                <div class="w-8 h-8 rounded-full bg-[#5B5CE6] flex items-center justify-center text-white">
+                  <lucide-icon [img]="activityIcon" [size]="16"></lucide-icon>
+                </div>
+                <h3 class="text-sm font-bold text-[#1a1c29]">Resource Load</h3>
+              </div>
+              <div class="flex items-center justify-between mb-3">
+                <p class="text-xs font-bold text-gray-500 uppercase tracking-wider">Utilization</p>
+                <p class="text-sm font-extrabold text-[#5B5CE6]">{{ resourceUtilization() }}%</p>
+              </div>
+              <div class="w-full bg-white h-2 rounded-full overflow-hidden">
+                <div class="h-full bg-[#5B5CE6] rounded-full transition-all" [style.width.%]="resourceUtilization()"></div>
+              </div>
+            </div>
+          </div> -->
+    </div>
+    }
+
+    <!-- ===== MANAGER DASHBOARD ===== -->
+    @if (isRole('Manager') || isRole('Super Manager')) {
+    <div class="space-y-6">
+        <div>
+            <h1 class="text-3xl font-extrabold text-[#1a1c29] tracking-tight">Manager Overview</h1>
+            <p class="text-sm text-gray-500 mt-2">Monitoring team health and operational efficiency.</p>
+        </div>
+
+        <!-- My Attendance Status Card -->
+        @if (myAttendanceStatus()) {
+        <div
+            class="bg-white rounded-[1.5rem] p-5 shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-gray-50 flex items-center gap-5">
+            @if (myAttendanceStatus()!.status === 'checked-in') {
+            <div class="w-12 h-12 rounded-2xl bg-[#ECFDF5] flex items-center justify-center text-[#10B981]">
+                <lucide-icon [img]="logInIcon" [size]="22"></lucide-icon>
+            </div>
+            <div class="flex-1">
+                <p class="text-[9px] font-bold text-[#10B981] uppercase tracking-widest">Checked In</p>
+                <p class="text-base font-extrabold text-[#1a1c29]">You are currently checked in @if
+                    (myAttendanceStatus()!.work_location) { at {{ myAttendanceStatus()!.work_location }} }</p>
+                <p class="text-xs text-gray-500">Since {{ formatTime(myAttendanceStatus()!.check_in_time) }}</p>
+            </div>
+            <span
+                class="px-3 py-1 bg-[#ECFDF5] text-[#10B981] rounded-full text-[10px] font-extrabold tracking-wide uppercase">Active</span>
+            } @else if (myAttendanceStatus()!.status === 'checked-out') {
+            <div class="w-12 h-12 rounded-2xl bg-[#FFF7ED] flex items-center justify-center text-[#F59E0B]">
+                <lucide-icon [img]="logOutIcon" [size]="22"></lucide-icon>
+            </div>
+            <div class="flex-1">
+                <p class="text-[9px] font-bold text-[#F59E0B] uppercase tracking-widest">Checked Out</p>
+                <p class="text-base font-extrabold text-[#1a1c29]">Last session completed @if
+                    (myAttendanceStatus()!.work_location) { at {{ myAttendanceStatus()!.work_location }} }</p>
+                <p class="text-xs text-gray-500">In: {{ formatTime(myAttendanceStatus()!.check_in_time) }} &middot; Out:
+                    {{ formatTime(myAttendanceStatus()!.check_out_time) }}</p>
+            </div>
+            <span
+                class="px-3 py-1 bg-[#FFF7ED] text-[#F59E0B] rounded-full text-[10px] font-extrabold tracking-wide uppercase">Can
+                Re-enter</span>
+            } @else {
+            <div class="w-12 h-12 rounded-2xl bg-[#FEF2F2] flex items-center justify-center text-[#EF4444]">
+                <lucide-icon [img]="xCircleIcon" [size]="22"></lucide-icon>
+            </div>
+            <div class="flex-1">
+                <p class="text-[9px] font-bold text-[#EF4444] uppercase tracking-widest">Not Checked In</p>
+                <p class="text-base font-extrabold text-[#1a1c29]">You haven't checked in yet</p>
+                <p class="text-xs text-gray-500">Please check in at the reception</p>
+            </div>
+            <span
+                class="px-3 py-1 bg-[#FEF2F2] text-[#EF4444] rounded-full text-[10px] font-extrabold tracking-wide uppercase">Pending</span>
+            }
+        </div>
+
+        <!-- Today's Location Hours -->
+        @if (myAttendanceStatus()!.location_hours?.length) {
+        <div class="grid grid-cols-3 gap-4">
+            @for (lh of myAttendanceStatus()!.location_hours; track lh.location) {
+            <div
+                class="bg-white rounded-[1.5rem] p-5 shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-gray-50 flex items-center gap-4">
+                <div class="w-12 h-12 rounded-2xl flex items-center justify-center"
+                    [class]="lh.hours > 0 ? 'bg-[#ECFDF5] text-[#10B981]' : 'bg-gray-50 text-gray-300'">
+                    <lucide-icon [img]="clockIcon" [size]="22"></lucide-icon>
+                </div>
+                <div class="flex-1">
+                    <p class="text-[9px] font-bold text-gray-400 uppercase tracking-widest">{{ lh.location }}</p>
+                    <p class="text-2xl font-extrabold text-[#1a1c29]">{{ formatDecimalToHHMM(lh.hours) }}</p>
+                </div>
+                <span class="text-[9px] font-bold uppercase tracking-widest"
+                    [class]="lh.hours > 0 ? 'text-[#10B981]' : 'text-gray-300'">Today</span>
+            </div>
+            }
+        </div>
+        }
+        }
+
+        <!-- 5 Stat Cards -->
+        <div class="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div
+                class="bg-white rounded-[1.5rem] p-5 shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-gray-50 flex items-center gap-4">
+                <div class="w-12 h-12 rounded-2xl bg-[#E8F5E9] flex items-center justify-center text-[#4CAF50]">
+                    <lucide-icon [img]="userCheckIcon" [size]="22"></lucide-icon>
+                </div>
+                <div>
+                    <p class="text-[9px] font-bold text-gray-400 uppercase tracking-widest">Live Status</p>
+                    <p class="text-2xl font-extrabold text-[#1a1c29]">{{ attendanceService.todayReport()?.present || 0
+                        }}<span class="text-base font-bold text-gray-300">/{{
+                            attendanceService.todayReport()?.total_employees || 0 }}</span></p>
+                    <p class="text-xs text-gray-500">Team Present</p>
+                </div>
+            </div>
+            <div
+                class="bg-white rounded-[1.5rem] p-5 shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-gray-50 flex items-center gap-4">
+                <div class="w-12 h-12 rounded-2xl bg-[#F4F5FB] flex items-center justify-center text-[#5B5CE6]">
+                    <lucide-icon [img]="clipboardListIcon" [size]="22"></lucide-icon>
+                </div>
+                <div>
+                    <p class="text-[9px] font-bold text-gray-400 uppercase tracking-widest">In Progress</p>
+                    <p class="text-2xl font-extrabold text-[#1a1c29]">{{ activeTasks() }}</p>
+                    <p class="text-xs text-gray-500">Active Tasks</p>
+                </div>
+            </div>
+            <div
+                class="bg-white rounded-[1.5rem] p-5 shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-gray-50 flex items-center gap-4">
+                <div class="w-12 h-12 rounded-2xl bg-[#E0F2F1] flex items-center justify-center text-[#00897B]">
+                    <lucide-icon [img]="checkCircleIcon" [size]="22"></lucide-icon>
+                </div>
+                <div>
+                    <p class="text-[9px] font-bold text-gray-400 uppercase tracking-widest">Efficiency</p>
+                    <p class="text-2xl font-extrabold text-[#1a1c29]">{{ allTaskDone() }}</p>
+                    <p class="text-xs text-gray-500">Tasks Completed</p>
+                </div>
+            </div>
+            <div class="bg-[#ffffff] rounded-[1.5rem] p-5 shadow-[0_4px_20px_rgb(0,0,0,0.03)] flex items-center gap-4">
+                <div class="w-12 h-12 rounded-2xl bg-indigo-50 flex items-center justify-center text-white">
+                    <lucide-icon [img]="hourglassIcon" [size]="22" color="#5B5CE6"></lucide-icon>
+                </div>
+                <div>
+                    <p class="text-[9px] font-bold text-[#5B5CE6] uppercase tracking-widest">TimeSheet</p>
+                    <p class="text-2xl font-extrabold text-[#1a1c29]">{{ pendingTimesheets() }}</p>
+                    <p class="text-xs text-gray-500">Pending Approvals</p>
+                </div>
+            </div>
+            <!-- @if (accessLeaves) {
+            <div
+                class="bg-white rounded-[1.5rem] p-5 shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-gray-50 flex items-center gap-4">
+                <div class="w-12 h-12 rounded-2xl bg-[#F3E8FF] flex items-center justify-center text-[#8B5CF6]">
+                    <lucide-icon [img]="mailIcon" [size]="22"></lucide-icon>
+                </div>
+                <div>
+                    <p class="text-[9px] font-bold text-gray-400 uppercase tracking-widest">Upcoming</p>
+                    <p class="text-2xl font-extrabold text-[#1a1c29]">{{ pendingLeavesCount() }}</p>
+                    <p class="text-xs text-gray-500">Leave Requests</p>
+                </div>
+            </div>
+            } -->
+        </div>
+
+        <!-- Tabbed Approvals Section -->
+        <div class="bg-white rounded-[2rem] shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-gray-50 overflow-hidden">
+            <div class="flex items-center justify-between border-b border-gray-100 px-8 pt-6">
+                <div class="flex gap-6">
+                    <button (click)="approvalTab.set('timesheets')"
+                        class="pb-4 text-sm font-bold border-b-[3px] transition-colors"
+                        [class]="approvalTab() === 'timesheets' ? 'border-[#5B5CE6] text-[#1a1c29]' : 'border-transparent text-gray-400'">
+                        Pending Timesheets
+                    </button>
+                    @if (accessLeaves) {
+                    <!-- <button (click)="approvalTab.set('leaves')"
+                        class="pb-4 text-sm font-bold border-b-[3px] transition-colors"
+                        [class]="approvalTab() === 'leaves' ? 'border-[#5B5CE6] text-[#1a1c29]' : 'border-transparent text-gray-400'">
+                        Leave Requests
+                    </button> -->
+                    }
+                </div>
+                <div class="pb-4">
+                    <div class="relative">
+                        <lucide-icon [img]="searchIcon" [size]="16"
+                            class="absolute left-2 top-1/2 -translate-y-1/2 text-gray-300"></lucide-icon>
+                        <input type="text" placeholder="Search employees..."
+                            class="pl-10 pr-4 py-2 bg-[#F8F9FC] rounded-xl text-sm border-none outline-none focus:ring-2 focus:ring-[#5B5CE6]/20 w-52" />
+                    </div>
+                </div>
+            </div>
+            <div class="p-6 min-h-[280px]">
+                @if (approvalTab() === 'timesheets') {
+                @if (pendingTimesheetsList().length > 0) {
+                <app-data-table [columns]="timesheetApprovalColumns" [data]="pendingTimesheetsList()"
+                    [actions]="approvalActions" (actionClick)="onTimesheetAction($event)"
+                    searchPlaceholder="Search timesheets..." />
+                } @else {
+                <div class="flex flex-col items-center justify-center py-12 text-center">
+                    <div class="relative mb-6">
+                        <div class="w-24 h-24 bg-[#F4F5FB] rounded-full flex items-center justify-center">
+                            <lucide-icon [img]="clipboardListIcon" [size]="36" class="text-[#c4c6f0]"></lucide-icon>
+                        </div>
+                        <div
+                            class="absolute -top-1 -right-1 w-6 h-6 bg-[#5B5CE6] rounded-full flex items-center justify-center text-white">
+                            <lucide-icon [img]="checkCircleIcon" [size]="14"></lucide-icon>
+                        </div>
+                    </div>
+                    <h3 class="text-lg font-bold text-[#1a1c29] mb-2">All caught up!</h3>
+                    <p class="text-sm text-gray-400 max-w-xs">There are no pending timesheets requiring your attention
+                        right now. Great job managing the workflow.</p>
+                </div>
+                }
+                }
+                @if (approvalTab() === 'leaves') {
+                @if (pendingLeavesList().length > 0) {
+                <app-data-table [columns]="leaveApprovalColumns" [data]="pendingLeavesList()"
+                    [actions]="leaveApprovalActions" (actionClick)="onLeaveAction($event)"
+                    searchPlaceholder="Search leave requests..." />
+                } @else {
+                <div class="flex flex-col items-center justify-center py-12 text-center">
+                    <div class="relative mb-6">
+                        <div class="w-24 h-24 bg-[#F4F5FB] rounded-full flex items-center justify-center">
+                            <lucide-icon [img]="calendarDaysIcon" [size]="36" class="text-[#c4c6f0]"></lucide-icon>
+                        </div>
+                        <div
+                            class="absolute -top-1 -right-1 w-6 h-6 bg-[#5B5CE6] rounded-full flex items-center justify-center text-white">
+                            <lucide-icon [img]="checkCircleIcon" [size]="14"></lucide-icon>
+                        </div>
+                    </div>
+                    <h3 class="text-lg font-bold text-[#1a1c29] mb-2">All caught up!</h3>
+                    <p class="text-sm text-gray-400 max-w-xs">There are no pending leave requests requiring your
+                        attention right now.</p>
+                </div>
+                }
+                }
+            </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white rounded-[2rem] p-8 shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-gray-50">
+                <div class="flex items-start justify-between mb-2">
+                    <div>
+                        <h2 class="text-lg font-bold text-[#1a1c29]">Timesheet Overview</h2>
+                        <p class="text-xs text-gray-400 mt-0.5">{{ hrTsTotalHours() | number:'1.1-1' }} total hours
+                            logged</p>
+                    </div>
+                    <div class="w-9 h-9 rounded-xl bg-[#F4F5FB] flex items-center justify-center text-[#5B5CE6]">
+                        <lucide-icon [img]="timerIcon" [size]="18" strokeWidth="2.5"></lucide-icon>
+                    </div>
+                </div>
+                <div class="flex justify-center my-6">
+                    <div class="relative w-40 h-40">
+                        <svg class="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+                            <circle cx="50" cy="50" r="38" stroke="#F4F5FB" stroke-width="10" fill="none"></circle>
+                            <circle cx="50" cy="50" r="38" stroke="#10B981" stroke-width="10" fill="none"
+                                stroke-linecap="round" stroke-dasharray="238.76"
+                                [attr.stroke-dashoffset]="hrTsDashOffset()"></circle>
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center">
+                            <span class="text-3xl font-extrabold text-[#1a1c29]">{{ hrTsApprovalRate() }}%</span>
+                            <span
+                                class="text-[8px] font-bold text-gray-400 uppercase tracking-widest mt-1">Approved</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex justify-center gap-8 text-center">
+                    <div>
+                        <div class="flex items-center justify-center gap-1.5 mb-1">
+                            <div class="w-2 h-2 rounded-full bg-[#10B981]"></div><span
+                                class="text-[11px] font-semibold text-gray-500">Approved</span>
+                        </div>
+                        <span class="text-lg font-extrabold text-[#1a1c29]">{{ hrTsApproved() }}</span>
+                    </div>
+                    <div>
+                        <div class="flex items-center justify-center gap-1.5 mb-1">
+                            <div class="w-2 h-2 rounded-full bg-[#a5a7f5]"></div><span
+                                class="text-[11px] font-semibold text-gray-500">Pending</span>
+                        </div>
+                        <span class="text-lg font-extrabold text-[#1a1c29]">{{ hrTsPending() }}</span>
+                    </div>
+                    <div>
+                        <div class="flex items-center justify-center gap-1.5 mb-1">
+                            <div class="w-2 h-2 rounded-full bg-[#ef4444]"></div><span
+                                class="text-[11px] font-semibold text-gray-500">Rejected</span>
+                        </div>
+                        <span class="text-lg font-extrabold text-[#1a1c29]">{{ hrTsRejected() }}</span>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-[2rem] p-8 shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-gray-50">
+                <div class="flex items-start justify-between mb-4">
+                    <div>
+                        <h2 class="text-lg font-bold text-[#1a1c29]">Attendance Trend</h2>
+                        <p class="text-xs text-gray-400 mt-0.5">Worker participation (Last 30 Days)</p>
+                    </div>
+                    <div class="flex items-center gap-4 text-xs font-semibold">
+                        <span class="flex items-center gap-1.5"><span
+                                class="w-4 h-[3px] bg-[#5B5CE6] rounded-full inline-block"></span> Present</span>
+                        <span class="flex items-center gap-1.5"><span
+                                class="w-4 h-[3px] bg-[#ef4444] rounded-full inline-block opacity-60"></span>
+                            Absent</span>
+                    </div>
+                </div>
+                <div class="h-44">
+                    @if (trendLabels().length > 0) {
+                    <canvas baseChart [data]="inlineChartData" [options]="inlineChartOptions" type="line"></canvas>
+                    }
+                </div>
+                <div class="grid grid-cols-2 gap-4 mt-6">
+                    <div class="bg-[#F8F9FC] rounded-2xl p-4">
+                        <p class="text-[9px] font-bold text-gray-400 uppercase tracking-widest">Avg. Present</p>
+                        <p class="text-xl font-extrabold text-[#5B5CE6] mt-1">{{ avgPresentRate() }}%</p>
+                    </div>
+                    <div class="bg-[#F8F9FC] rounded-2xl p-4">
+                        <p class="text-[9px] font-bold text-gray-400 uppercase tracking-widest">Avg. Absent</p>
+                        <p class="text-xl font-extrabold text-[#ef4444] mt-1">{{ avgAbsentRate() }}%</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    }
+
+    <!-- ===== EMPLOYEE DASHBOARD ===== -->
+    @if (isRole('Employee')) {
+    <div class="space-y-8">
+        <!-- Header Layout -->
+        <div class="flex items-center justify-between">
+            <div>
+                <h1 class="text-4xl font-extrabold text-[#1a1c29] tracking-tight">Welcome back, {{
+                    auth.fullName().split(' ')[0] || 'User' }}</h1>
+                <p class="text-sm font-medium text-gray-500 mt-2">You've completed <span
+                        class="text-[#5B5CE6] font-bold">{{ taskCompletionStr() }}%</span> of your weekly goals. Keep it
+                    up!</p>
+            </div>
+            <div class="flex gap-4">
+                <!-- <button class="px-6 py-2 bg-[#F4F5FB] text-[#7176eb] hover:bg-[#e6e8fa] rounded-full text-xs font-bold leading-tight transition-colors">
+                Download <br/>Summary
+              </button>
+              <button [routerLink]="['/timesheets']" class="flex items-center gap-2 px-6 py-2 bg-[#f4eBff] hover:bg-[#eadeff] text-[#8b3ff4] rounded-full text-xs font-bold transition-all">
+                <lucide-icon [img]="calendarIcon" [size]="14"></lucide-icon>
+                <span class="leading-tight text-left">Log Weekly <br/>Hours</span>
+              </button> -->
+                <button [routerLink]="['/timesheets']"
+                    class="flex items-center gap-2 px-6 py-4 bg-[#5B5CE6] hover:bg-[#4d4ee0] text-white rounded-full text-xs font-bold shadow-[0_8px_20px_rgba(91,92,230,0.3)] transition-all">
+                    <lucide-icon [img]="plusIcon" [size]="14"></lucide-icon>
+                    <span class="leading-tight text-left">Log Daily Hours</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- My Attendance Status Card -->
+        @if (myAttendanceStatus()) {
+        <div class="bg-white rounded-[2rem] p-6 shadow-sm border border-gray-50 flex items-center gap-5">
+            @if (myAttendanceStatus()!.status === 'checked-in') {
+            <div class="w-14 h-14 rounded-2xl bg-[#ECFDF5] flex items-center justify-center text-[#10B981]">
+                <lucide-icon [img]="logInIcon" [size]="28" strokeWidth="2.5"></lucide-icon>
+            </div>
+            <div class="flex-1">
+                <p class="text-[10px] font-bold text-[#10B981] uppercase tracking-widest">Checked In</p>
+                <p class="text-lg font-extrabold text-[#1a1c29] mt-0.5">You are currently checked in @if
+                    (myAttendanceStatus()!.work_location) { at {{ myAttendanceStatus()!.work_location }} }</p>
+                <p class="text-sm text-gray-500 mt-0.5">Since {{ formatTime(myAttendanceStatus()!.check_in_time) }}</p>
+            </div>
+            <span
+                class="px-4 py-1.5 bg-[#ECFDF5] text-[#10B981] rounded-full text-xs font-extrabold tracking-wide uppercase">Active</span>
+            } @else if (myAttendanceStatus()!.status === 'checked-out') {
+            <div class="w-14 h-14 rounded-2xl bg-[#FFF7ED] flex items-center justify-center text-[#F59E0B]">
+                <lucide-icon [img]="logOutIcon" [size]="28" strokeWidth="2.5"></lucide-icon>
+            </div>
+            <div class="flex-1">
+                <p class="text-[10px] font-bold text-[#F59E0B] uppercase tracking-widest">Checked Out</p>
+                <p class="text-lg font-extrabold text-[#1a1c29] mt-0.5">Last session completed @if
+                    (myAttendanceStatus()!.work_location) { at {{ myAttendanceStatus()!.work_location }} }</p>
+                <p class="text-sm text-gray-500 mt-0.5">In: {{ formatTime(myAttendanceStatus()!.check_in_time) }}
+                    &middot; Out: {{ formatTime(myAttendanceStatus()!.check_out_time) }}</p>
+            </div>
+            <span
+                class="px-4 py-1.5 bg-[#FFF7ED] text-[#F59E0B] rounded-full text-xs font-extrabold tracking-wide uppercase">Can
+                Re-enter</span>
+            } @else {
+            <div class="w-14 h-14 rounded-2xl bg-[#FEF2F2] flex items-center justify-center text-[#EF4444]">
+                <lucide-icon [img]="xCircleIcon" [size]="28" strokeWidth="2.5"></lucide-icon>
+            </div>
+            <div class="flex-1">
+                <p class="text-[10px] font-bold text-[#EF4444] uppercase tracking-widest">Not Checked In</p>
+                <p class="text-lg font-extrabold text-[#1a1c29] mt-0.5">You haven't checked in yet</p>
+                <p class="text-sm text-gray-500 mt-0.5">Please check in at the reception</p>
+            </div>
+            <span
+                class="px-4 py-1.5 bg-[#FEF2F2] text-[#EF4444] rounded-full text-xs font-extrabold tracking-wide uppercase">Pending</span>
+            }
+        </div>
+
+        <!-- Today's Location Hours -->
+        @if (myAttendanceStatus()!.location_hours?.length) {
+        <div class="grid grid-cols-3 gap-5">
+            @for (lh of myAttendanceStatus()!.location_hours; track lh.location) {
+            <div class="bg-white rounded-[2rem] p-6 shadow-sm border border-gray-50 flex items-center gap-5">
+                <div class="w-14 h-14 rounded-2xl flex items-center justify-center"
+                    [class]="lh.hours > 0 ? 'bg-[#ECFDF5] text-[#10B981]' : 'bg-gray-50 text-gray-300'">
+                    <lucide-icon [img]="clockIcon" [size]="28" strokeWidth="2.5"></lucide-icon>
+                </div>
+                <div class="flex-1">
+                    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">{{ lh.location }}</p>
+                    <p class="text-2xl font-extrabold text-[#1a1c29] mt-0.5">{{ formatDecimalToHHMM(lh.hours) }}</p>
+                </div>
+                <span class="text-[10px] font-bold uppercase tracking-widest"
+                    [class]="lh.hours > 0 ? 'text-[#10B981]' : 'text-gray-300'">Today</span>
+            </div>
+            }
+        </div>
+        }
+        }
+
+        <!-- 5 Stats Cards -->
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6">
+            <!-- Card 1 -->
+            <div
+                class="bg-white rounded-[2rem] p-6 shadow-sm border border-gray-50 hover:shadow-md transition-all flex flex-col">
+                <div class="flex justify-between items-start">
+                    <div class="w-10 h-10 rounded-[12px] bg-[#F4F5FB] flex items-center justify-center text-[#5B5CE6]">
+                        <lucide-icon [img]="clipboardIcon" [size]="20" strokeWidth="2.5"></lucide-icon>
+                    </div>
+                    <span
+                        class="px-2.5 py-1 bg-[#F4F5FB] text-[#5B5CE6] rounded-full text-[9px] font-extrabold tracking-widest uppercase">Total</span>
+                </div>
+                <div>
+                    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest my-1">Total Tasks</p>
+                    <h3 class="text-3xl font-extrabold text-[#1a1c29]">{{ myTaskTotal() }}</h3>
+                </div>
+            </div>
+
+            <!-- Card 2 -->
+            <div
+                class="bg-white rounded-[2rem] p-6 shadow-sm border border-gray-50 hover:shadow-md transition-all flex flex-col">
+                <div class="flex justify-between items-start">
+                    <div class="w-10 h-10 rounded-[12px] bg-[#FFF8EB] flex items-center justify-center text-[#F59E0B]">
+                        <lucide-icon [img]="checkCircleIcon" [size]="20" strokeWidth="2.5"></lucide-icon>
+                    </div>
+                    <span
+                        class="px-2.5 py-1 bg-[#FFF8EB] text-[#F59E0B] rounded-full text-[9px] font-extrabold tracking-widest uppercase">Active</span>
+                </div>
+                <div>
+                    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">In Progress</p>
+                    <h3 class="text-3xl font-extrabold text-[#1a1c29]">{{ myTaskInProgress() }}</h3>
+                </div>
+            </div>
+
+            <!-- Card: Completed Tasks -->
+            <div
+                class="bg-white rounded-[2rem] p-6 shadow-sm border border-gray-50 hover:shadow-md transition-all flex flex-col">
+                <div class="flex justify-between items-start">
+                    <div class="w-10 h-10 rounded-[12px] bg-[#E0F2F1] flex items-center justify-center text-[#00897B]">
+                        <lucide-icon [img]="checkCircleIcon" [size]="20" strokeWidth="2.5"></lucide-icon>
+                    </div>
+                    <span
+                        class="px-2.5 py-1 bg-[#E0F2F1] text-[#00897B] rounded-full text-[9px] font-extrabold tracking-widest uppercase">Done</span>
+                </div>
+                <div>
+                    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest my-1">Completed</p>
+                    <h3 class="text-3xl font-extrabold text-[#1a1c29]">{{ myTaskCompleted() }}</h3>
+                </div>
+            </div>
+
+            <!-- Card 3 -->
+            @if (accessLeaves) {
+            <div
+                class="bg-white rounded-[2rem] p-6 shadow-sm border border-gray-50 hover:shadow-md transition-all flex flex-col">
+                <div class="flex justify-between items-start">
+                    <div class="w-10 h-10 rounded-[12px] bg-[#ECFDF5] flex items-center justify-center text-[#10B981]">
+                        <lucide-icon [img]="calendarIcon" [size]="20" strokeWidth="2.5"></lucide-icon>
+                    </div>
+                    <span
+                        class="px-2.5 py-1 bg-[#ECFDF5] text-[#10B981] rounded-full text-[9px] font-extrabold tracking-widest uppercase">Leave</span>
+                </div>
+                <div>
+                    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Leaves Used</p>
+                    <h3 class="text-3xl font-extrabold text-[#1a1c29]">{{ myApprovedLeaves() }}</h3>
+                </div>
+            </div>
+            }
+            <!-- Card 4 -->
+            <div
+                class="bg-white rounded-[2rem] p-6 shadow-sm border border-gray-50 hover:shadow-md transition-all flex flex-col">
+                <div class="flex justify-between items-start">
+                    <div class="w-10 h-10 rounded-[12px] bg-[#F4F5FB] flex items-center justify-center text-[#5B5CE6]">
+                        <lucide-icon [img]="timerIcon" [size]="20" strokeWidth="2.5"></lucide-icon>
+                    </div>
+                    <span
+                        class="px-2.5 py-1 bg-[#F4F5FB] text-[#5B5CE6] rounded-full text-[9px] font-extrabold tracking-widest uppercase">Monthly</span>
+                </div>
+                <div>
+                    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Timesheets Filled</p>
+                    <h3 class="text-3xl font-extrabold text-[#1a1c29]">{{ myMonthTimesheetCount() }}</h3>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Analytics -->
+        <div class="grid grid-cols-[1fr_2.5fr] gap-6">
+            <!-- Weekly Attendance Status Donut -->
+            <div class="bg-white rounded-[2.5rem] p-8 shadow-sm border border-gray-50 flex flex-col h-full">
+                <div class="flex items-center justify-between mb-8">
+                    <h2 class="text-xl font-bold text-[#1a1c29] leading-tight">Weekly <br />Attendance</h2>
+                    <lucide-icon [img]="moreIcon" class="text-gray-300" [size]="20"></lucide-icon>
+                </div>
+
+                <div class="relative w-48 h-48 mx-auto mb-8 flex-shrink-0">
+                    <svg class="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+                        <!-- Background circle -->
+                        <circle cx="50" cy="50" r="40" stroke="#F4F5FB" stroke-width="12" fill="none"
+                            stroke-linecap="round"></circle>
+                        <!-- Present (Green) -->
+                        <circle cx="50" cy="50" r="40" stroke="#10B981" stroke-width="12" fill="none"
+                            stroke-linecap="round" [attr.stroke-dasharray]="attDashArray().present"
+                            [attr.stroke-dashoffset]="attDashOffset().present"></circle>
+                        <!-- Late (Orange) -->
+                        <circle cx="50" cy="50" r="40" stroke="#F59E0B" stroke-width="12" fill="none"
+                            stroke-linecap="round" [attr.stroke-dasharray]="attDashArray().late"
+                            [attr.stroke-dashoffset]="attDashOffset().late"></circle>
+                        <!-- Absent/Leave (Red/Gray) -->
+                        <circle cx="50" cy="50" r="40" stroke="#EF4444" stroke-width="12" fill="none"
+                            stroke-linecap="round" [attr.stroke-dasharray]="attDashArray().absent"
+                            [attr.stroke-dashoffset]="attDashOffset().absent"></circle>
+                    </svg>
+                    <div class="absolute inset-0 flex flex-col items-center justify-center mt-2">
+                        <div class="flex items-baseline">
+                            <span class="text-[2.5rem] font-extrabold text-[#1a1c29] tracking-tighter">{{
+                                attPresentDays() }}</span>
+                            <span class="text-lg font-bold text-gray-400 ml-0.5">/5</span>
+                        </div>
+                        <span class="text-[8px] font-extrabold text-gray-400 tracking-widest uppercase">Days
+                            Present</span>
+                    </div>
+                </div>
+
+                <div class="mt-auto space-y-3">
+                    <div class="bg-[#F8F9FC] rounded-2xl p-4 flex items-center justify-between">
+                        <div class="flex items-center gap-3 text-xs font-bold text-gray-600">
+                            <div class="w-2.5 h-2.5 rounded-full bg-[#10B981]"></div>
+                            On Time
+                        </div>
+                        <span class="text-sm font-extrabold text-[#1a1c29]">{{ attOnTime() }}</span>
+                    </div>
+                    <div class="px-4 py-2 flex items-center justify-between">
+                        <div class="flex items-center gap-3 text-xs font-bold text-gray-400">
+                            <div class="w-2.5 h-2.5 rounded-full bg-[#F59E0B]"></div>
+                            Late / Early
+                        </div>
+                        <span class="text-sm font-extrabold text-[#1a1c29]">{{ attLate() }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hours Distribution Bar Chart -->
+            <div class="bg-white rounded-[2.5rem] p-8 shadow-sm border border-gray-50 flex flex-col h-full">
+                <div class="flex items-start justify-between mb-2">
+                    <div>
+                        <h2 class="text-xl font-bold text-[#1a1c29] mb-1">Hours Distribution</h2>
+                        <p class="text-xs font-bold text-[#5B5CE6]">Daily Average: {{ dailyAverage() }} hrs</p>
+                    </div>
+                    <div class="px-3 py-1.5 bg-[#F4F5FB] rounded-full flex items-center gap-1.5">
+                        <div class="w-1.5 h-1.5 rounded-full bg-[#5B5CE6]"></div>
+                        <span class="text-[10px] font-extrabold text-[#5B5CE6] uppercase tracking-wider">Live Log</span>
+                    </div>
+                </div>
+
+                <!-- Bar Chart visually identical to screenshot -->
+                <div class="flex-1 flex items-end justify-between px-8 py-8">
+                    <!-- MON -->
+                    <div class="flex flex-col items-center gap-4 w-1/5 relative group cursor-pointer">
+                        <div
+                            class="absolute -top-8 bg-gray-900 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity">
+                            {{ currentWeekTimesheets().dailyHours[0] }}h</div>
+                        <div class="w-14 bg-[#7A7EF0] hover:bg-[#5B5CE6] transition-colors rounded-[1rem] shadow-sm"
+                            [style.height]="barHeights()[0]"></div>
+                        <span class="text-[9px] font-extrabold text-gray-400 uppercase tracking-widest">Mon</span>
+                    </div>
+                    <!-- TUE -->
+                    <div class="flex flex-col items-center gap-4 w-1/5 relative group cursor-pointer">
+                        <div
+                            class="absolute -top-8 bg-gray-900 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity">
+                            {{ currentWeekTimesheets().dailyHours[1] }}h</div>
+                        <div class="w-14 bg-[#7A7EF0] hover:bg-[#5B5CE6] transition-colors rounded-[1rem] shadow-sm"
+                            [style.height]="barHeights()[1]"></div>
+                        <span class="text-[9px] font-extrabold text-gray-400 uppercase tracking-widest">Tue</span>
+                    </div>
+                    <!-- WED -->
+                    <div class="flex flex-col items-center gap-4 w-1/5 relative group cursor-pointer">
+                        <div
+                            class="absolute -top-8 bg-gray-900 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity">
+                            {{ currentWeekTimesheets().dailyHours[2] }}h</div>
+                        <div class="w-14 bg-[#7A7EF0] hover:bg-[#5B5CE6] transition-colors rounded-[1rem] shadow-sm"
+                            [style.height]="barHeights()[2]"></div>
+                        <span class="text-[9px] font-extrabold text-gray-400 uppercase tracking-widest">Wed</span>
+                    </div>
+                    <!-- THU -->
+                    <div class="flex flex-col items-center gap-4 w-1/5 relative group cursor-pointer">
+                        <div
+                            class="absolute -top-8 bg-gray-900 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity">
+                            {{ currentWeekTimesheets().dailyHours[3] }}h</div>
+                        <div class="w-14 bg-[#7A7EF0] hover:bg-[#5B5CE6] transition-colors rounded-[1rem] shadow-sm"
+                            [style.height]="barHeights()[3]"></div>
+                        <span class="text-[9px] font-extrabold text-gray-400 uppercase tracking-widest">Thu</span>
+                    </div>
+                    <!-- FRI -->
+                    <div class="flex flex-col items-center gap-4 w-1/5 relative group cursor-pointer">
+                        <div
+                            class="absolute -top-8 bg-gray-900 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity">
+                            {{ currentWeekTimesheets().dailyHours[4] }}h</div>
+                        <div class="w-14 bg-[#7A7EF0] hover:bg-[#5B5CE6] transition-colors rounded-[1rem] shadow-sm"
+                            [style.height]="barHeights()[4]"></div>
+                        <span class="text-[9px] font-extrabold text-gray-400 uppercase tracking-widest">Fri</span>
+                    </div>
+                </div>
+
+                <!-- Footer Stats -->
+                <div class="grid grid-cols-4 pt-6 border-t border-gray-100">
+                    <div>
+                        <p class="text-[9px] font-extrabold text-gray-400 uppercase tracking-widest mb-1.5">Total Logged
+                        </p>
+                        <p class="text-xl font-extrabold text-[#1a1c29]">{{ totalLogged() }} <span
+                                class="text-xs text-gray-300 ml-0.5">hrs</span></p>
+                    </div>
+                    <div>
+                        <p class="text-[9px] font-extrabold text-gray-400 uppercase tracking-widest mb-1.5">Overtime</p>
+                        <p class="text-xl font-extrabold text-[#1a1c29]">{{ overtime() }} <span
+                                class="text-xs text-gray-300 ml-0.5">hrs</span></p>
+                    </div>
+                    <div>
+                        <p class="text-[9px] font-extrabold text-gray-400 uppercase tracking-widest mb-1.5">Billable</p>
+                        <p class="text-xl font-extrabold text-[#1a1c29]">{{ billable() }} <span
+                                class="text-xs text-gray-300 ml-0.5">hrs</span></p>
+                    </div>
+                    <div>
+                        <p class="text-[9px] font-extrabold text-gray-400 uppercase tracking-widest mb-1.5">Productivity
+                        </p>
+                        <p class="text-xl font-extrabold text-[#10B981]">{{ productivity() }}<span
+                                class="text-xs ml-0.5">%</span></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    }
+</div>
